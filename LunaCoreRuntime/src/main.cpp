@@ -32,7 +32,6 @@
 #include "Core/Utils/IpsPatcher.hpp"
 
 #include "game/Minecraft.hpp"
-#include "ExtendedHeap.hpp"
 
 #include "OnionFS.hpp"
 
@@ -210,7 +209,6 @@ namespace CTRPluginFramework
         if (Lua_global != nullptr)
             lua_close(Lua_global);
 
-        ExtendedHeapExit();
 
         // Cleanup
         Core::Debug::LogInfo("Exiting LunaCore");

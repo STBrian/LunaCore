@@ -1,34 +1,9 @@
 -- This template assumes it is used in conjunction with LunaCoreAPI
 
-local LOGGER = CoreAPI.Utils.Logger.newLogger("testmod")
+local LOGGER = CoreAPI.Utils.Logger.newLogger("copperage")
 
-local testModReg = CoreAPI.Items.newItemRegistry("testmod") -- This must be the same as the mod name in mod.json
+local testModReg = CoreAPI.Items.newItemRegistry("copperage") -- This must be the same as the mod name in mod.json
 -- Core load mods names as lowercase, so use your mod name as lowercase
-
-local COPPER_INGOT = testModReg:registerItem("copper_ingot", 254, {
-    textureID = "copper_ingot", -- The ID used in the folder assets/items
-    locales = {
-        en_US = "Copper ingot",
-        es_MX = "Lingote de cobre"
-    }
-})
-
-local COPPER_PICKAXE = testModReg:registerItem("copper_pickaxe", 253, {
-    textureID = "copper_pickaxe",
-    locales = {
-        en_US = "Copper pickaxe",
-        es_MX = "Pico de cobre"
-    }
-})
-COPPER_PICKAXE.StackSize = 1
-
-local AMETHYST_SHARD = testModReg:registerItem("amethyst_shard", 252, {
-    textureID = "amethyst_shard",
-    locales = {
-        en_US = "Amethyst shard",
-        es_MX = "Fragmento de amatista"
-    }
-})
 
 local CopperTier = Game.Items.newToolTier()
 CopperTier.MiningLevel = 1
@@ -37,15 +12,24 @@ CopperTier.MiningEfficiency = 5
 CopperTier.DamageBonus = 1
 CopperTier.Enchantability = 13
 
-local COPPER_SWORD = testModReg:registerItem("copper_sword", 251, {
-    textureID = "copper_sword",
-    locales = {
-        en_US = "Copper sword",
-        es_MX = "Espada de cobre"
-    },
-    tool = "sword",
-    tier = CopperTier
+local COPPER_INGOT = testModReg:registerItem("copper_ingot", 254, {
+    textureID = "copper_ingot", -- The ID used in the folder assets/items
 })
+
+local COPPER_PICKAXE = testModReg:registerPickaxe("copper_pickaxe", 253, CopperTier, {
+    textureID = "copper_pickaxe",
+    stackSize = 1
+})
+
+local COPPER_SWORD = testModReg:registerSword("copper_sword", 251, CopperTier, {
+    textureID = "copper_sword",
+    stackSize = 1
+})
+
+local AMETHYST_SHARD = testModReg:registerItem("amethyst_shard", 252, {
+    textureID = "amethyst_shard"
+})
+
 
 CoreAPI.ItemGroups.registerEntries(CoreAPI.ItemGroups.FOOD_MINERALS, function (entries)
     entries:addBefore(COPPER_INGOT, "iron_ingot")
@@ -57,14 +41,12 @@ CoreAPI.ItemGroups.registerEntries(CoreAPI.ItemGroups.TOOLS, function (entries)
     entries:addAfter(COPPER_PICKAXE, COPPER_SWORD)
 end)
 
-testModReg:buildResources()
-
 Game.Recipes.OnRegisterRecipes:Connect(function (recipesTable)
-    local stick = Game.Items.findItemByName("stick")
-    if stick and COPPER_PICKAXE and COPPER_INGOT then
-        local stickIns = Game.Items.getItemInstance(stick, 1, 0)
-        local copper_ingotIns = Game.Items.getItemInstance(COPPER_INGOT, 1, 0)
-        local copper_pickaxe_ins = Game.Items.getItemInstance(COPPER_PICKAXE, 1, 0)
-        Game.Recipes.registerShapedRecipe(recipesTable, copper_pickaxe_ins, 2, 50, "XXX", " # ", " # ", {{"X", copper_ingotIns}, {"#", stickIns}})
+    local stick = CoreAPI.Items.getItem("stick")
+    if stick then
+        Game.Recipes.registerShapedRecipe(recipesTable, COPPER_PICKAXE:assertInstance(), 2, 50, "XXX", " # ", " # ", {
+            {"X", COPPER_INGOT:assertInstance()},
+            {"#", stick:getInstance()}
+        })
     end
 end)

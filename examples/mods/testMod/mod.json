@@ -1,6 +1,6 @@
 {
-    "name": "testMod",
-    "description": "A test mod description",
+    "name": "copperage",
+    "description": "The copper age has arrived to Minecraft 3DS",
     "version": "0.1.0",
     "dependencies": ["LunaCoreAPI"]
 }

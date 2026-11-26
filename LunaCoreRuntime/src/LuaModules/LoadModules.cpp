@@ -26,6 +26,7 @@ namespace Core {
         Module::RegisterResourcesModule(L);
         Core::Module::RegisterLocalPlayerModule(L);
         Core::Module::RegisterItemsModule(L);
+        Core::Module::RegisterBlocksModule(L);
         Core::Module::RegisterEntityModule(L);
         Core::Module::RegisterRecipesModule(L);
         return true;

@@ -294,7 +294,7 @@ int BuilderMainThread(void* arg) {
                     }
 
                     if (j.is_object() && j.contains("textures") && j["textures"].is_array() && j["textures"].size() > 0) {
-                        std::string texNameId = "lc_" + entry.first + "_" + modelName;
+                        std::string texNameId = entry.first + ":" + modelName;
                         uvs_256.addEntry(texNameId.c_str());
                         uvs_512.addEntry(texNameId.c_str());
                         printf("Added entry: %s\n", texNameId.c_str());

@@ -197,6 +197,173 @@ function GLabel:setText(text) end
 ---@class OnNewFrame: EventClass
 Core.Graphics.OnNewFrame = {}
 
+---Block management and registration module
+Game.Blocks = {}
+
+---Represents a registered Minecraft block definition
+---@class MCBlock
+---@field ID integer Unique block identifier (0-255)
+---@field NameID string Name identifier of the block
+---@field DescriptionID string Description / localization ID (e.g. tile.mod.block)
+---@field DestroyTime number Block hardness / mining time
+---@field ExplosionResistance number Resistance to explosions
+---@field RenderLayer integer Graphic render pass
+---@field IsSolid boolean Whether the block is physically solid
+---@field SoundType integer Sound type identifier
+local MCBlock = {}
+
+---Sets mining destroy time (hardness) of the block
+---@param hardness number Mining time in seconds
+---@return MCBlock
+function MCBlock:setDestroyTime(hardness) end
+
+---Sets blast explosion resistance of the block
+---@param resistance number Resistance value
+---@return MCBlock
+function MCBlock:setExplodeable(resistance) end
+
+---Sets light emission level of the block (from 0.0 to 1.0, maps to 0-15)
+---@param emission number Light emission fraction between 0.0 and 1.0
+---@return MCBlock
+function MCBlock:setLightEmission(emission) end
+
+---Sets light attenuation/opacity of the block (0 = fully transparent, 255 = fully opaque)
+---@param opacity integer Light opacity
+---@return MCBlock
+function MCBlock:setLightBlock(opacity) end
+
+---Sets whether the block is physically solid
+---@param solid boolean Solid flag
+---@return MCBlock
+function MCBlock:setSolid(solid) end
+
+---Sets whether entities and items are pushed out of this block
+---@param push boolean Push flag
+---@return MCBlock
+function MCBlock:setPushesOutItems(push) end
+
+---Sets the sound type played when walking on or breaking this block
+---@param soundTypeId integer Sound type ID from Game.Blocks.SoundTypes
+---@return MCBlock
+function MCBlock:setSoundType(soundTypeId) end
+
+---Sets graphic render layer pass from Game.Blocks.RenderLayers
+---@param layer integer Render layer pass (e.g. Solid, AlphaTest, Translucent, Crops)
+---@return MCBlock
+function MCBlock:setRenderLayer(layer) end
+
+---Sets bounding box dimensions for visual shape and collisions
+---@param minX number Minimum X coordinate (0.0 to 1.0)
+---@param minY number Minimum Y coordinate (0.0 to 1.0)
+---@param minZ number Minimum Z coordinate (0.0 to 1.0)
+---@param maxX number Maximum X coordinate (0.0 to 1.0)
+---@param maxY number Maximum Y coordinate (0.0 to 1.0)
+---@param maxZ number Maximum Z coordinate (0.0 to 1.0)
+---@return MCBlock
+function MCBlock:setVisualShape(minX, minY, minZ, maxX, maxY, maxZ) end
+
+---Creates an item instance corresponding to this block for use in inventory
+---@param count integer? Stack count (default: 1)
+---@param data integer? Data / metadata value (default: 0)
+---@return MCItemInstance?
+function MCBlock:getItemInstance(count, data) end
+
+---Find a registered block by its numerical ID (0-255)
+---@param id integer Block ID
+---@return MCBlock?
+function Game.Blocks.findBlockByID(id) end
+
+---Find a registered block by its description name (e.g. tile.stone)
+---@param name string Block name
+---@return MCBlock?
+function Game.Blocks.findBlockByName(name) end
+
+---Check if a block ID is within valid range and not yet allocated
+---@param id integer Block ID (0-255)
+---@return boolean
+function Game.Blocks.isIdAvailable(id) end
+
+---Register a generic custom block into the game
+---@param namespace string Mod namespace (or omitted if using signature: name, id, ...)
+---@param name string Block name identifier
+---@param id integer Block numerical ID (0-255)
+---@param renderLayer integer? Render layer pass from Game.Blocks.RenderLayers
+---@param materialId integer? Material ID from Game.Blocks.Materials
+---@return MCBlock?
+function Game.Blocks.registerBlock(namespace, name, id, renderLayer, materialId) end
+
+---Register a solid custom block
+---@param namespace string Mod namespace
+---@param name string Block name
+---@param id integer Block ID
+---@param materialId integer? Optional Material ID (default: Stone)
+---@return MCBlock?
+function Game.Blocks.registerSolidBlock(namespace, name, id, materialId) end
+
+---Register a stone-type solid block
+---@param namespace string Mod namespace
+---@param name string Block name
+---@param id integer Block ID
+---@return MCBlock?
+function Game.Blocks.registerStoneBlock(namespace, name, id) end
+
+---Register a flower/plant block with cutout render and plant properties
+---@param namespace string Mod namespace
+---@param name string Block name
+---@param id integer Block ID
+---@param flowerType integer? Flower subtype index
+---@return MCBlock?
+function Game.Blocks.registerFlowerBlock(namespace, name, id, flowerType) end
+
+---Register an agricultural crop block
+---@param namespace string Mod namespace
+---@param name string Block name
+---@param id integer Block ID
+---@return MCBlock?
+function Game.Blocks.registerCropsBlock(namespace, name, id) end
+
+---Register a glass/transparent block
+---@param namespace string Mod namespace
+---@param name string Block name
+---@param id integer Block ID
+---@param translucent boolean? True for translucent tinted glass, false for cutout alpha test
+---@return MCBlock?
+function Game.Blocks.registerGlassBlock(namespace, name, id, translucent) end
+
+---Register a mineral ore block
+---@param namespace string Mod namespace
+---@param name string Block name
+---@param id integer Block ID
+---@return MCBlock?
+function Game.Blocks.registerOreBlock(namespace, name, id) end
+
+---Register a gravity-affected sand block
+---@param namespace string Mod namespace
+---@param name string Block name
+---@param id integer Block ID
+---@return MCBlock?
+function Game.Blocks.registerSandBlock(namespace, name, id) end
+
+---Register a custom gravity-affected falling block (gravel, etc.)
+---@param namespace string Mod namespace
+---@param name string Block name
+---@param id integer Block ID
+---@param materialId integer? Optional Material ID (default: Sand)
+---@return MCBlock?
+function Game.Blocks.registerHeavyBlock(namespace, name, id, materialId) end
+
+---Render layer pass constants
+Game.Blocks.RenderLayers = {}
+
+---Built-in block material constants
+Game.Blocks.Materials = {}
+
+---Built-in sound type constants
+Game.Blocks.SoundTypes = {}
+
+---@class OnRegisterBlocks: EventClass
+Game.Blocks.OnRegisterBlocks = {}
+
 ---Debugging and logging utilities
 Core.Debug = {}
 
@@ -613,6 +780,12 @@ function Game.Items.registerShovelItem(itemName, itemId, tier) end
 ---@param textureIndex integer
 function MCItem:setTexture(textureName, textureIndex) end
 
+---Returns an instance of the item
+---@param data integer?
+---@param count integer?
+---@return MCItemInstance
+function MCItem:getInstance(data, count) end
+
 ---Takes a registered item with Game.Items.registerItem, and registers it in creative menu
 ---@param item MCItem
 ---@param groupId integer
@@ -993,7 +1166,7 @@ Game.Recipes = {}
 ---@class RecipesTable
 local RecipesTable = {}
 
----Allows to register a recipe. Use with the value given in event Game.Recipes.OnRegisterRecipes to get RecipesTable value
+---Allows to register a recipe
 ---@param recipesTable RecipesTable
 ---@param resultItem MCItemInstance
 ---@param categoryId integer

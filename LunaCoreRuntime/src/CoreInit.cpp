@@ -23,7 +23,6 @@
 #include "CoreGlobals.hpp"
 #include "CoreTools.hpp"
 #include "Core/ModInfo.hpp"
-// #include "ExtendedHeap.hpp"
 
 #include "tlsf.h"
 
@@ -112,17 +111,12 @@ void Core::InitCore() {
 
     bool loadScripts = G_config.getBool("enable_scripts", true);
     
-    // #ifdef EXPERIMENTAL
-    // Result result = ExtendedHeapInit(1000);
-    // if (result < 0) Core::Abort("Failed to initialize ExtendedHeap");
     Result result = InitLuaHeap();
     if (result < 0) Core::Abort("Failed to initialize heap for Lua");
 
     Core::Debug::LogInfo("Creating Lua environment");
     Lua_global = lua_newstate(lua_heap_allocator, NULL);
-    // #else
-    // Lua_global = luaL_newstate();
-    // #endif
+
     if (Lua_global == nullptr)
         Core::Abort("Failed to initialize Lua env");
     Core::Debug::LogInfo("Loading Lua environment");

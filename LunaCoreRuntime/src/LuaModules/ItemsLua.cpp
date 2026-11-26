@@ -226,6 +226,31 @@ static int l_Items_registerItemTexture(lua_State *L) {
 }
 
 /* @doc:v2
+@method MCItem:getInstance(data: integer?, count: integer?)
+@desc Returns an instance of the item
+@param data integer?
+@param count integer?
+@return MCItemInstance
+*/
+static int l_Items_getInstance(lua_State *L) {
+    int data = 0, count = 1;
+    Item* item = LuaObjectUtils::CheckObject<Item>(L, 1, "MCItem").get();
+
+    if (lua_gettop(L) > 1) {
+        data = luaL_checknumber(L, 2);
+    }
+    if (lua_gettop(L) > 2) {
+        count = luaL_checknumber(L, 3);
+    }
+    if (data < 0) data = 0;
+    if (count < 1) count = 1;
+
+    ItemInstance* ins = alloc<ItemInstance>(item, count, data);
+    LuaObjectUtils::NewObject(L, "MCItemInstance", ins);
+    return 1;
+}
+
+/* @doc:v2
 @func Game.Items.registerCreativeItem(item: MCItem, groupId: integer, position: integer)
 @desc Takes a registered item with Game.Items.registerItem, and registers it in creative menu
 @param item MCItem
@@ -308,6 +333,7 @@ bool Core::Module::RegisterItemsModule(lua_State *L) {
             return i.descriptionId.c_str();
         })
         .method("setTexture", l_Items_registerItemTexture)
+        .method("getInstance", l_Items_getInstance)
         .build();
     ClassBuilder<ItemInstance>(L, "MCItemInstance")
         .gc(l_gc_MCItemInstance)

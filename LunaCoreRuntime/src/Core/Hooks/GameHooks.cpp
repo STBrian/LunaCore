@@ -55,6 +55,8 @@ namespace CTRPF = CTRPluginFramework;
 
 #define CoreLightHookBodyAddr ((u32*)GAME_BSS_SECTION_END)
 
+#define DEBUG_EVENT_HOOKS 0
+
 extern "C" void lc_setCoreHookState(CoreHookContext* ctx) {
     Core::CrashHandler::core_state = Core::CrashHandler::CORE_HOOK;
 }
@@ -397,10 +399,10 @@ static void CoreEventHookCallback(const char* eventName, void* r0) {
             svcSleepThread(500000000ULL);
     }
 
-    // #ifdef DEBUG
-    // s32 processorId = svcGetProcessorID();
-    // Core::Debug::LogInfof("Event callback: %s (Core: %d)", eventName, processorId);
-    // #endif
+    #if DEBUG_EVENT_HOOKS
+    s32 processorId = svcGetProcessorID();
+    Core::Debug::LogInfof("Event callback: %s (Core: %d)", eventName, processorId);
+    #endif
 
     G_LastCoreEvent = eventName;
     std::lock_guard<Core::Mutex> lock(Lua_Global_Mut);

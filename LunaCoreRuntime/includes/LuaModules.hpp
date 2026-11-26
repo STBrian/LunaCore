@@ -35,6 +35,8 @@ namespace Core::Module {
 
     bool RegisterItemsModule(lua_State *L);
 
+    bool RegisterBlocksModule(lua_State *L);
+
     bool RegisterEntityModule(lua_State *L);
 
     bool RegisterGamepadModule(lua_State *L);

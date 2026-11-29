@@ -1,1 +1,5 @@
 item.testmod.copper_ingot.name=Lingote de cobre
+item.copperage.copper_pickaxe.name=Pico de cobre
+item.copperage.copper_sword.name=Espada de cobre
+
+item.copperage.amethyst_shard.name=Fragmento de amatista

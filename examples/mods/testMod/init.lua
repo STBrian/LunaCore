@@ -13,21 +13,21 @@ CopperTier.DamageBonus = 1
 CopperTier.Enchantability = 13
 
 local COPPER_INGOT = testModReg:registerItem("copper_ingot", 254, {
-    textureID = "copper_ingot", -- The ID used in the folder assets/items
+    textureID = "copperage:copper_ingot", -- The ID used in the folder assets/items
 })
 
 local COPPER_PICKAXE = testModReg:registerPickaxe("copper_pickaxe", 253, CopperTier, {
-    textureID = "copper_pickaxe",
+    textureID = "copperage:copper_pickaxe",
     stackSize = 1
 })
 
 local COPPER_SWORD = testModReg:registerSword("copper_sword", 251, CopperTier, {
-    textureID = "copper_sword",
+    textureID = "copperage:copper_sword",
     stackSize = 1
 })
 
 local AMETHYST_SHARD = testModReg:registerItem("amethyst_shard", 252, {
-    textureID = "amethyst_shard"
+    textureID = "copperage:amethyst_shard"
 })
 
 

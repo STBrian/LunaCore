@@ -995,6 +995,82 @@ function Core.Memory.free(offset, useGameHeap) end
 ---@return number
 function Core.Memory.call(foffset, argstype, returntype, ...) end
 
+---In-game mod settings configuration and menu integration
+Core.ModSettings = {}
+
+---Represents a mod settings configuration instance
+---@class ModSettings
+local ModSettings = {}
+
+---Adds a toggle switch setting to the settings screen
+---@param id string Unique identifier for this setting
+---@param label string Display label shown in the UI
+---@param defaultVal boolean? Initial toggle state (defaults to false)
+---@return ModSettings Returns self for method chaining
+function ModSettings:addToggle(id, label, defaultVal) end
+
+---Adds a numeric slider setting to the settings screen
+---@param id string Unique identifier for this setting
+---@param label string Display label shown in the UI
+---@param minVal number Minimum selectable value
+---@param maxVal number Maximum selectable value
+---@param defaultVal number? Initial slider value (defaults to minVal)
+---@param step number? Value increment step (defaults to 1.0)
+---@return ModSettings Returns self for method chaining
+function ModSettings:addSlider(id, label, minVal, maxVal, defaultVal, step) end
+
+---Adds a dropdown option selector to the settings screen
+---@param id string Unique identifier for this setting
+---@param label string Display label shown in the UI
+---@param options string[] Array of available string options
+---@param defaultIndex integer? 1-based index of the default option (defaults to 1)
+---@return ModSettings Returns self for method chaining
+function ModSettings:addDropdown(id, label, options, defaultIndex) end
+
+---Adds a button with a click callback to the settings screen
+---@param id string Unique identifier for this button
+---@param label string Display label shown on the button
+---@param callback function Callback function triggered when the button is clicked
+---@return ModSettings Returns self for method chaining
+function ModSettings:addButton(id, label, callback) end
+
+---Registers a callback function triggered when the mod settings screen is closed. The callback receives a table containing current key-value pairs of all settings
+---@param callback function Callback function called with settings table when screen is closed
+---@return ModSettings Returns self for method chaining
+function ModSettings:onClose(callback) end
+
+---Retrieves the current value of a setting by its identifier
+---@param id string Setting identifier
+---@return any Current value of the setting (boolean, number, string) or nil if not found
+function ModSettings:get(id) end
+
+---Updates the value of an existing setting and refreshes the active UI if open
+---@param id string Setting identifier
+---@param value any New value to set (boolean for toggle, number for slider, integer/string for dropdown)
+---@return ModSettings Returns self for method chaining
+function ModSettings:set(id, value) end
+
+---Creates or retrieves the ModSettings configuration instance for a mod
+---@param modId string? Optional mod identifier (defaults to current loading mod)
+---@return ModSettings ModSettings configuration object
+function Core.ModSettings.createSettings(modId) end
+
+---Alias of createSettings. Creates or retrieves the ModSettings configuration instance for a mod
+---@see Core.ModSettings.createSettings
+---@param modId string? Optional mod identifier (defaults to current loading mod)
+---@return ModSettings ModSettings configuration object
+function Core.ModSettings.create(modId) end
+
+---Gets the existing ModSettings configuration instance for a mod, or nil if none exists
+---@param modId string? Optional mod identifier (defaults to current loading mod)
+---@return ModSettings? ModSettings configuration object or nil
+function Core.ModSettings.getSettings(modId) end
+
+---Checks whether a mod has any configured settings items
+---@param modId string? Optional mod identifier (defaults to current loading mod)
+---@return boolean True if mod has configured settings
+function Core.ModSettings.hasSettings(modId) end
+
 ---Local player entity state, movement, and camera control
 Game.LocalPlayer = {}
 

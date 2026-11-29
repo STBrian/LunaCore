@@ -8,6 +8,20 @@
 using namespace Core;
 
 // ----------------------------------------------------------------------------
+
+//!include LunaCoreRuntime/src/LuaModules/LoadModules.cpp
+
+/* @doc:v2
+@module Core.ModSettings
+@desc In-game mod settings configuration and menu integration
+*/
+
+/* @doc:v2
+@class ModSettings
+@desc Represents a mod settings configuration instance
+*/
+
+// ----------------------------------------------------------------------------
 // ModSettingsManager implementation
 // ----------------------------------------------------------------------------
 
@@ -142,6 +156,14 @@ void ModSettingsManager::notifySettingChanged(const std::string& modId) {
 // Lua bindings for ModSettings instance
 // ----------------------------------------------------------------------------
 
+/* @doc:v2
+@method ModSettings:addToggle(id: string, label: string, [defaultVal]: boolean): ModSettings
+@desc Adds a toggle switch setting to the settings screen
+@param id string Unique identifier for this setting
+@param label string Display label shown in the UI
+@param defaultVal boolean? Initial toggle state (defaults to false)
+@return ModSettings Returns self for method chaining
+*/
 static int l_ModSettings_addToggle(lua_State* L) {
     ModSettingsConfig* obj = LuaObjectUtils::CheckObject<ModSettingsConfig>(L, 1, "ModSettings").get();
     if (!obj) return luaL_error(L, "Invalid ModSettings object");
@@ -164,6 +186,17 @@ static int l_ModSettings_addToggle(lua_State* L) {
     return 1;
 }
 
+/* @doc:v2
+@method ModSettings:addSlider(id: string, label: string, minVal: number, maxVal: number, [defaultVal]: number, [step]: number): ModSettings
+@desc Adds a numeric slider setting to the settings screen
+@param id string Unique identifier for this setting
+@param label string Display label shown in the UI
+@param minVal number Minimum selectable value
+@param maxVal number Maximum selectable value
+@param defaultVal number? Initial slider value (defaults to minVal)
+@param step number? Value increment step (defaults to 1.0)
+@return ModSettings Returns self for method chaining
+*/
 static int l_ModSettings_addSlider(lua_State* L) {
     ModSettingsConfig* obj = LuaObjectUtils::CheckObject<ModSettingsConfig>(L, 1, "ModSettings").get();
     if (!obj) return luaL_error(L, "Invalid ModSettings object");
@@ -195,6 +228,15 @@ static int l_ModSettings_addSlider(lua_State* L) {
     return 1;
 }
 
+/* @doc:v2
+@method ModSettings:addDropdown(id: string, label: string, options: string[], [defaultIndex]: integer): ModSettings
+@desc Adds a dropdown option selector to the settings screen
+@param id string Unique identifier for this setting
+@param label string Display label shown in the UI
+@param options string[] Array of available string options
+@param defaultIndex integer? 1-based index of the default option (defaults to 1)
+@return ModSettings Returns self for method chaining
+*/
 static int l_ModSettings_addDropdown(lua_State* L) {
     ModSettingsConfig* obj = LuaObjectUtils::CheckObject<ModSettingsConfig>(L, 1, "ModSettings").get();
     if (!obj) return luaL_error(L, "Invalid ModSettings object");
@@ -230,6 +272,14 @@ static int l_ModSettings_addDropdown(lua_State* L) {
     return 1;
 }
 
+/* @doc:v2
+@method ModSettings:addButton(id: string, label: string, callback: function): ModSettings
+@desc Adds a button with a click callback to the settings screen
+@param id string Unique identifier for this button
+@param label string Display label shown on the button
+@param callback function Callback function triggered when the button is clicked
+@return ModSettings Returns self for method chaining
+*/
 static int l_ModSettings_addButton(lua_State* L) {
     ModSettingsConfig* obj = LuaObjectUtils::CheckObject<ModSettingsConfig>(L, 1, "ModSettings").get();
     if (!obj) return luaL_error(L, "Invalid ModSettings object");
@@ -254,6 +304,12 @@ static int l_ModSettings_addButton(lua_State* L) {
     return 1;
 }
 
+/* @doc:v2
+@method ModSettings:onClose(callback: function): ModSettings
+@desc Registers a callback function triggered when the mod settings screen is closed. The callback receives a table containing current key-value pairs of all settings
+@param callback function Callback function called with settings table when screen is closed
+@return ModSettings Returns self for method chaining
+*/
 static int l_ModSettings_onClose(lua_State* L) {
     ModSettingsConfig* obj = LuaObjectUtils::CheckObject<ModSettingsConfig>(L, 1, "ModSettings").get();
     if (!obj) return luaL_error(L, "Invalid ModSettings object");
@@ -273,6 +329,12 @@ static int l_ModSettings_onClose(lua_State* L) {
     return 1;
 }
 
+/* @doc:v2
+@method ModSettings:get(id: string): any
+@desc Retrieves the current value of a setting by its identifier
+@param id string Setting identifier
+@return any Current value of the setting (boolean, number, string) or nil if not found
+*/
 static int l_ModSettings_get(lua_State* L) {
     ModSettingsConfig* obj = LuaObjectUtils::CheckObject<ModSettingsConfig>(L, 1, "ModSettings").get();
     if (!obj) return luaL_error(L, "Invalid ModSettings object");
@@ -305,6 +367,13 @@ static int l_ModSettings_get(lua_State* L) {
     return 0;
 }
 
+/* @doc:v2
+@method ModSettings:set(id: string, value: any): ModSettings
+@desc Updates the value of an existing setting and refreshes the active UI if open
+@param id string Setting identifier
+@param value any New value to set (boolean for toggle, number for slider, integer/string for dropdown)
+@return ModSettings Returns self for method chaining
+*/
 static int l_ModSettings_set(lua_State* L) {
     ModSettingsConfig* obj = LuaObjectUtils::CheckObject<ModSettingsConfig>(L, 1, "ModSettings").get();
     if (!obj) return luaL_error(L, "Invalid ModSettings object");
@@ -352,6 +421,19 @@ static int l_ModSettings_set(lua_State* L) {
 // Core.ModSettings static functions
 // ----------------------------------------------------------------------------
 
+/* @doc:v2
+@func Core.ModSettings.createSettings([modId]: string): ModSettings
+@desc Creates or retrieves the ModSettings configuration instance for a mod
+@param modId string? Optional mod identifier (defaults to current loading mod)
+@return ModSettings ModSettings configuration object
+*/
+/* @doc:v2
+@func Core.ModSettings.create([modId]: string): ModSettings
+@desc Alias of createSettings. Creates or retrieves the ModSettings configuration instance for a mod
+@param modId string? Optional mod identifier (defaults to current loading mod)
+@return ModSettings ModSettings configuration object
+@see Core.ModSettings.createSettings
+*/
 static int l_ModSettings_createSettings(lua_State* L) {
     std::string modId;
     if (lua_gettop(L) >= 1 && lua_isstring(L, 1)) {
@@ -369,6 +451,12 @@ static int l_ModSettings_createSettings(lua_State* L) {
     return 1;
 }
 
+/* @doc:v2
+@func Core.ModSettings.getSettings([modId]: string): ModSettings?
+@desc Gets the existing ModSettings configuration instance for a mod, or nil if none exists
+@param modId string? Optional mod identifier (defaults to current loading mod)
+@return ModSettings? ModSettings configuration object or nil
+*/
 static int l_ModSettings_getSettings(lua_State* L) {
     std::string modId;
     if (lua_gettop(L) >= 1 && lua_isstring(L, 1)) {
@@ -391,6 +479,12 @@ static int l_ModSettings_getSettings(lua_State* L) {
     return 1;
 }
 
+/* @doc:v2
+@func Core.ModSettings.hasSettings([modId]: string): boolean
+@desc Checks whether a mod has any configured settings items
+@param modId string? Optional mod identifier (defaults to current loading mod)
+@return boolean True if mod has configured settings
+*/
 static int l_ModSettings_hasSettings(lua_State* L) {
     std::string modId;
     if (lua_gettop(L) >= 1 && lua_isstring(L, 1)) {

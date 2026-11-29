@@ -1,2 +1,5 @@
-item.testmod.copper_ingot.name=Copper Ingot
-item.testmod.amethyst_shard.name=Amethyst Shard
+item.copperage.copper_ingot.name=Copper Ingot
+item.copperage.copper_pickaxe.name=Copper Pickaxe
+item.copperage.copper_sword.name=Copper Sword
+
+item.copperage.amethyst_shard.name=Amethyst Shard

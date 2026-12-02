@@ -2,5 +2,6 @@
     "name": "copperage",
     "description": "The copper age has arrived to Minecraft 3DS",
     "version": "0.1.0",
+    "min-core-ver": [0, 21, 0],
     "dependencies": ["LunaCoreAPI"]
 }

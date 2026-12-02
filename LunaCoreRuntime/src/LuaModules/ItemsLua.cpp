@@ -110,6 +110,13 @@ static int l_Items_newToolTier(lua_State *L) {
 @param itemId integer
 @return MCItem?
 */
+/* @doc:v2
+@func Game.Items.registerItem(itemName: string, itemId: integer): MCItem?
+@desc Creates a new item and stores it in the game's items table. Returns the address to the item
+@param itemName string
+@param itemId integer
+@return MCItem?
+*/
 static int l_Items_registerItem(lua_State *L) {
     if (lua_gettop(L) > 2) {
         const char* itemnamespace = luaL_checkstring(L, 1);
@@ -127,6 +134,15 @@ static int l_Items_registerItem(lua_State *L) {
 }
 
 /* @doc:v2
+@func Game.Items.registerSwordItem(namespace: string, itemName: string, itemId: integer, tier: MCToolTier): MCItem?
+@desc Creates a new sword tool item and registers it in the game. Returns the address to the item
+@param namespace string
+@param itemName string
+@param itemId integer
+@param tier MCToolTier
+@return MCItem?
+*/
+/* @doc:v2
 @func Game.Items.registerSwordItem(itemName: string, itemId: integer, tier: MCToolTier): MCItem?
 @desc Creates a new sword tool item and registers it in the game. Returns the address to the item
 @param itemName string
@@ -135,14 +151,32 @@ static int l_Items_registerItem(lua_State *L) {
 @return MCItem?
 */
 static int l_Items_registerItemSwordTool(lua_State *L) {
-    const char* itemName = luaL_checkstring(L, 1);
-    u16 itemId = luaL_checknumber(L, 2);
-    Item::Tier* tier = LuaObjectUtils::CheckObject<Item::Tier>(L, 3, "MCToolTier").get();
-    Item* regItem = Minecraft::registerItemSwordTool(itemName, itemId, tier);
-    LuaObjectUtils::NewObjectCheck(L, "MCItem", regItem);
+    if (lua_gettop(L) > 3) {
+        const char* itemnamespace = luaL_checkstring(L, 1);
+        const char* itemName = luaL_checkstring(L, 2);
+        u16 itemId = luaL_checknumber(L, 3);
+        Item::Tier* tier = LuaObjectUtils::CheckObject<Item::Tier>(L, 4, "MCToolTier").get();
+        Item* regItem = Minecraft::registerItemSwordTool(itemnamespace, itemName, itemId, tier);
+        LuaObjectUtils::NewObjectCheck(L, "MCItem", regItem);
+    } else {
+        const char* itemName = luaL_checkstring(L, 1);
+        u16 itemId = luaL_checknumber(L, 2);
+        Item::Tier* tier = LuaObjectUtils::CheckObject<Item::Tier>(L, 3, "MCToolTier").get();
+        Item* regItem = Minecraft::registerItemSwordTool(itemName, itemId, tier);
+        LuaObjectUtils::NewObjectCheck(L, "MCItem", regItem);
+    }
     return 1;
 }
 
+/* @doc:v2
+@func Game.Items.registerHoeItem(namespace: string, itemName: string, itemId: integer, tier: MCToolTier): MCItem?
+@desc Creates a new hoe tool item and registers it in the game. Returns the address to the item
+@param namespace string
+@param itemName string
+@param itemId integer
+@param tier MCToolTier
+@return MCItem?
+*/
 /* @doc:v2
 @func Game.Items.registerHoeItem(itemName: string, itemId: integer, tier: MCToolTier): MCItem?
 @desc Creates a new hoe tool item and registers it in the game. Returns the address to the item
@@ -152,14 +186,32 @@ static int l_Items_registerItemSwordTool(lua_State *L) {
 @return MCItem?
 */
 static int l_Items_registerItemHoeTool(lua_State *L) {
-    const char* itemName = luaL_checkstring(L, 1);
-    u16 itemId = luaL_checknumber(L, 2);
-    Item::Tier* tier = LuaObjectUtils::CheckObject<Item::Tier>(L, 3, "MCToolTier").get();
-    Item* regItem = Minecraft::registerItemHoeTool(itemName, itemId, tier);
-    LuaObjectUtils::NewObjectCheck(L, "MCItem", regItem);
+    if (lua_gettop(L) > 3) {
+        const char* itemnamespace = luaL_checkstring(L, 1);
+        const char* itemName = luaL_checkstring(L, 2);
+        u16 itemId = luaL_checknumber(L, 3);
+        Item::Tier* tier = LuaObjectUtils::CheckObject<Item::Tier>(L, 4, "MCToolTier").get();
+        Item* regItem = Minecraft::registerItemHoeTool(itemnamespace, itemName, itemId, tier);
+        LuaObjectUtils::NewObjectCheck(L, "MCItem", regItem);
+    } else {
+        const char* itemName = luaL_checkstring(L, 1);
+        u16 itemId = luaL_checknumber(L, 2);
+        Item::Tier* tier = LuaObjectUtils::CheckObject<Item::Tier>(L, 3, "MCToolTier").get();
+        Item* regItem = Minecraft::registerItemHoeTool(itemName, itemId, tier);
+        LuaObjectUtils::NewObjectCheck(L, "MCItem", regItem);
+    }
     return 1;
 }
 
+/* @doc:v2
+@func Game.Items.registerAxeItem(namespace: string, itemName: string, itemId: integer, tier: MCToolTier): MCItem?
+@desc Creates a new axe tool item and registers it in the game. Returns the address to the item
+@param namespace string
+@param itemName string
+@param itemId integer
+@param tier MCToolTier
+@return MCItem?
+*/
 /* @doc:v2
 @func Game.Items.registerAxeItem(itemName: string, itemId: integer, tier: MCToolTier): MCItem?
 @desc Creates a new axe tool item and registers it in the game. Returns the address to the item
@@ -169,14 +221,32 @@ static int l_Items_registerItemHoeTool(lua_State *L) {
 @return MCItem?
 */
 static int l_Items_registerItemAxeTool(lua_State *L) {
-    const char* itemName = luaL_checkstring(L, 1);
-    u16 itemId = luaL_checknumber(L, 2);
-    Item::Tier* tier = LuaObjectUtils::CheckObject<Item::Tier>(L, 3, "MCToolTier").get();
-    Item* regItem = Minecraft::registerItemAxeTool(itemName, itemId, tier);
-    LuaObjectUtils::NewObjectCheck(L, "MCItem", regItem);
+    if (lua_gettop(L) > 3) {
+        const char* itemnamespace = luaL_checkstring(L, 1);
+        const char* itemName = luaL_checkstring(L, 2);
+        u16 itemId = luaL_checknumber(L, 3);
+        Item::Tier* tier = LuaObjectUtils::CheckObject<Item::Tier>(L, 4, "MCToolTier").get();
+        Item* regItem = Minecraft::registerItemAxeTool(itemnamespace, itemName, itemId, tier);
+        LuaObjectUtils::NewObjectCheck(L, "MCItem", regItem);
+    } else {
+        const char* itemName = luaL_checkstring(L, 1);
+        u16 itemId = luaL_checknumber(L, 2);
+        Item::Tier* tier = LuaObjectUtils::CheckObject<Item::Tier>(L, 3, "MCToolTier").get();
+        Item* regItem = Minecraft::registerItemAxeTool(itemName, itemId, tier);
+        LuaObjectUtils::NewObjectCheck(L, "MCItem", regItem);
+    }
     return 1;
 }
 
+/* @doc:v2
+@func Game.Items.registerPickaxeItem(namespace: string, itemName: string, itemId: integer, tier: MCToolTier): MCItem?
+@desc Creates a new pickaxe tool item and registers it in the game. Returns the address to the item
+@param namespace string
+@param itemName string
+@param itemId integer
+@param tier MCToolTier
+@return MCItem?
+*/
 /* @doc:v2
 @func Game.Items.registerPickaxeItem(itemName: string, itemId: integer, tier: MCToolTier): MCItem?
 @desc Creates a new pickaxe tool item and registers it in the game. Returns the address to the item
@@ -186,14 +256,32 @@ static int l_Items_registerItemAxeTool(lua_State *L) {
 @return MCItem?
 */
 static int l_Items_registerItemPickaxeTool(lua_State *L) {
-    const char* itemName = luaL_checkstring(L, 1);
-    u16 itemId = luaL_checknumber(L, 2);
-    Item::Tier* tier = LuaObjectUtils::CheckObject<Item::Tier>(L, 3, "MCToolTier").get();
-    Item* regItem = Minecraft::registerItemPickaxeTool(itemName, itemId, tier);
-    LuaObjectUtils::NewObjectCheck(L, "MCItem", regItem);
+    if (lua_gettop(L) > 3) {
+        const char* itemnamespace = luaL_checkstring(L, 1);
+        const char* itemName = luaL_checkstring(L, 2);
+        u16 itemId = luaL_checknumber(L, 3);
+        Item::Tier* tier = LuaObjectUtils::CheckObject<Item::Tier>(L, 4, "MCToolTier").get();
+        Item* regItem = Minecraft::registerItemPickaxeTool(itemnamespace, itemName, itemId, tier);
+        LuaObjectUtils::NewObjectCheck(L, "MCItem", regItem);
+    } else {
+        const char* itemName = luaL_checkstring(L, 1);
+        u16 itemId = luaL_checknumber(L, 2);
+        Item::Tier* tier = LuaObjectUtils::CheckObject<Item::Tier>(L, 3, "MCToolTier").get();
+        Item* regItem = Minecraft::registerItemPickaxeTool(itemName, itemId, tier);
+        LuaObjectUtils::NewObjectCheck(L, "MCItem", regItem);
+    }
     return 1;
 }
 
+/* @doc:v2
+@func Game.Items.registerShovelItem(namespace: string, itemName: string, itemId: integer, tier: MCToolTier): MCItem?
+@desc Creates a new shovel tool item and registers it in the game. Returns the address to the item
+@param namespace string
+@param itemName string
+@param itemId integer
+@param tier MCToolTier
+@return MCItem?
+*/
 /* @doc:v2
 @func Game.Items.registerShovelItem(itemName: string, itemId: integer, tier: MCToolTier): MCItem?
 @desc Creates a new shovel tool item and registers it in the game. Returns the address to the item
@@ -203,11 +291,20 @@ static int l_Items_registerItemPickaxeTool(lua_State *L) {
 @return MCItem?
 */
 static int l_Items_registerItemShovelTool(lua_State *L) {
-    const char* itemName = luaL_checkstring(L, 1);
-    u16 itemId = luaL_checknumber(L, 2);
-    Item::Tier* tier = LuaObjectUtils::CheckObject<Item::Tier>(L, 3, "MCToolTier").get();
-    Item* regItem = Minecraft::registerItemShovelTool(itemName, itemId, tier);
-    LuaObjectUtils::NewObjectCheck(L, "MCItem", regItem);
+    if (lua_gettop(L) > 3) {
+        const char* itemnamespace = luaL_checkstring(L, 1);
+        const char* itemName = luaL_checkstring(L, 2);
+        u16 itemId = luaL_checknumber(L, 3);
+        Item::Tier* tier = LuaObjectUtils::CheckObject<Item::Tier>(L, 4, "MCToolTier").get();
+        Item* regItem = Minecraft::registerItemShovelTool(itemnamespace, itemName, itemId, tier);
+        LuaObjectUtils::NewObjectCheck(L, "MCItem", regItem);
+    } else {
+        const char* itemName = luaL_checkstring(L, 1);
+        u16 itemId = luaL_checknumber(L, 2);
+        Item::Tier* tier = LuaObjectUtils::CheckObject<Item::Tier>(L, 3, "MCToolTier").get();
+        Item* regItem = Minecraft::registerItemShovelTool(itemName, itemId, tier);
+        LuaObjectUtils::NewObjectCheck(L, "MCItem", regItem);
+    }
     return 1;
 }
 

@@ -740,12 +740,34 @@ function Game.Items.newToolTier() end
 ---@return MCItem?
 function Game.Items.registerItem(namespace, itemName, itemId) end
 
+---Creates a new item and stores it in the game's items table. Returns the address to the item
+---@param itemName string
+---@param itemId integer
+---@return MCItem?
+function Game.Items.registerItem(itemName, itemId) end
+
+---Creates a new sword tool item and registers it in the game. Returns the address to the item
+---@param namespace string
+---@param itemName string
+---@param itemId integer
+---@param tier MCToolTier
+---@return MCItem?
+function Game.Items.registerSwordItem(namespace, itemName, itemId, tier) end
+
 ---Creates a new sword tool item and registers it in the game. Returns the address to the item
 ---@param itemName string
 ---@param itemId integer
 ---@param tier MCToolTier
 ---@return MCItem?
 function Game.Items.registerSwordItem(itemName, itemId, tier) end
+
+---Creates a new hoe tool item and registers it in the game. Returns the address to the item
+---@param namespace string
+---@param itemName string
+---@param itemId integer
+---@param tier MCToolTier
+---@return MCItem?
+function Game.Items.registerHoeItem(namespace, itemName, itemId, tier) end
 
 ---Creates a new hoe tool item and registers it in the game. Returns the address to the item
 ---@param itemName string
@@ -755,6 +777,14 @@ function Game.Items.registerSwordItem(itemName, itemId, tier) end
 function Game.Items.registerHoeItem(itemName, itemId, tier) end
 
 ---Creates a new axe tool item and registers it in the game. Returns the address to the item
+---@param namespace string
+---@param itemName string
+---@param itemId integer
+---@param tier MCToolTier
+---@return MCItem?
+function Game.Items.registerAxeItem(namespace, itemName, itemId, tier) end
+
+---Creates a new axe tool item and registers it in the game. Returns the address to the item
 ---@param itemName string
 ---@param itemId integer
 ---@param tier MCToolTier
@@ -762,11 +792,27 @@ function Game.Items.registerHoeItem(itemName, itemId, tier) end
 function Game.Items.registerAxeItem(itemName, itemId, tier) end
 
 ---Creates a new pickaxe tool item and registers it in the game. Returns the address to the item
+---@param namespace string
+---@param itemName string
+---@param itemId integer
+---@param tier MCToolTier
+---@return MCItem?
+function Game.Items.registerPickaxeItem(namespace, itemName, itemId, tier) end
+
+---Creates a new pickaxe tool item and registers it in the game. Returns the address to the item
 ---@param itemName string
 ---@param itemId integer
 ---@param tier MCToolTier
 ---@return MCItem?
 function Game.Items.registerPickaxeItem(itemName, itemId, tier) end
+
+---Creates a new shovel tool item and registers it in the game. Returns the address to the item
+---@param namespace string
+---@param itemName string
+---@param itemId integer
+---@param tier MCToolTier
+---@return MCItem?
+function Game.Items.registerShovelItem(namespace, itemName, itemId, tier) end
 
 ---Creates a new shovel tool item and registers it in the game. Returns the address to the item
 ---@param itemName string

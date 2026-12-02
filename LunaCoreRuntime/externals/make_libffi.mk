@@ -11,6 +11,7 @@ $(OUTPUT): configure
 
 configure:
 	@./autogen.sh
+	@chmod +x ./configure
 
 clean:
 	@echo clean...

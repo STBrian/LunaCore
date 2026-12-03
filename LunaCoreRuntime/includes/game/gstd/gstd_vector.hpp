@@ -11,7 +11,7 @@
 
 #include <type_traits>
 #include "game/types.h"
-#include "game/gstdlib.h"
+#include "game/cgmalloc.hpp"
 
 namespace gstd { // yep also to follow rairai's impl
 class GenericVector {

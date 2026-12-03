@@ -5,7 +5,7 @@
 #endif
 
 #include <type_traits>
-#include "game/gstdlib.h"
+#include "game/cgstdlib.hpp"
 #include "game/asserts.h"
 
 #include "game/gstd/gstd_string.hpp"

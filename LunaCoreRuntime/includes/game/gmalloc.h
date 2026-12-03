@@ -15,7 +15,7 @@
 
 #define gstd_malloc(size) GameMemallocEx(size, GAME_HEAPTYPE_APP, 8)
 #define gstd_aligned_alloc(alignment, size) GameMemallocEx(size, GAME_HEAPTYPE_APP, alignment)
-#define gstd_memalign(alignment, size) gstd_aligned_alloc(size, alignment)
+#define gstd_memalign(alignment, size) gstd_aligned_alloc(alignment, size)
 #define gstd_free(p) GameFree(p)
 
 #define glinearAlloc(size) GameMemallocEx(size, GAME_HEAPTYPE_LINEAR, 0x80)
@@ -99,7 +99,7 @@ inline void* custom_glinearReallocAligned(void* p, size_t newsize, int align) {
     }
 }
 
-#ifdef NOSTDLIB_BUILD
+#if defined(NOSTDLIB_BUILD) && !defined(GSTD_NO_MALLOC_OVERRIDE)
     void* malloc(size_t size);
     void* aligned_alloc(size_t alignment, size_t size);
     void* memalign(size_t alignment, size_t size);
@@ -136,34 +136,4 @@ inline void* custom_glinearReallocAligned(void* p, size_t newsize, int align) {
 
 #ifdef __cplusplus
 }
-#endif
-
-#ifdef __cplusplus
-#ifndef GSTD_EXCLUDE_NAMESPACE
-namespace gstd {
-    inline void* malloc(size_t n) {
-        return gstd_malloc(n);
-    }
-
-    inline void* aligned_alloc(size_t alignment, size_t size) {
-        return gstd_aligned_alloc(size, alignment);
-    }
-
-    inline void* memalign(size_t alignment, size_t size) {
-        return gstd_memalign(size, alignment);
-    }
-
-    inline void* calloc(size_t nitems, size_t size) {
-        return custom_gstd_calloc(nitems, size);
-    }
-
-    inline void* realloc(void* p, size_t newsize) {
-        return custom_gstd_realloc(p, newsize);
-    }
-
-    inline void free(void* p) {
-        gstd_free(p);
-    }
-}
-#endif
 #endif

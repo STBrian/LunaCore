@@ -4,7 +4,7 @@
 #include <string>
 #include "game/types.h"
 #include "game/asserts.h"
-#include "game/gmalloc.h"
+#include "game/cgmalloc.hpp"
 #include "game/gstd/gstd_string.hpp"
 #include "game/world/item/Item.hpp"
 #include "game/world/item/BlockItem.hpp"

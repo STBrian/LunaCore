@@ -1,6 +1,6 @@
 #pragma once
 
-#include "game/gstdio.h"
+#include "game/cgstdio.hpp"
 #include "game/types.h"
 
 #include <string>

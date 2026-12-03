@@ -4,9 +4,6 @@
 #include "MC3DSPluginFramework.hpp"
 
 #include <string>
-#include <unordered_map>
-
-#include <cstring>
 
 #include "lua_common.h"
 #include "Core/Debug.hpp"

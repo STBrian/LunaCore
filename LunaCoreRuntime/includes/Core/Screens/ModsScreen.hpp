@@ -112,7 +112,7 @@ namespace Core {
             using namespace MinecraftAPI;
 
             // Close button
-            BoxedPtr::Shared<IconButton> exitButton(gstd::make_unique<IconButton>(
+            BoxedPtr::Shared<IconButton> exitButton(mcstd::make_unique<IconButton>(
                 mMinecraftGame, ButtonId::BUTTON_EXIT, MC3DSPF::AppPlatform::BOTTOM_SCREEN_WIDTH - 7 - 16, 7, 16, 16, "", false));
             exitButton->setTextures(GuiAtlas::EMPTY, GuiAtlas::BUTTON_CLOSE_BG, GuiAtlas::BUTTON_CLOSE_BG_HOVERED, 0, 0);
             mButtons.push_back(std::move(exitButton));
@@ -142,7 +142,7 @@ namespace Core {
                     }
                 }
 
-                BoxedPtr::Shared<ModListItemButton> btn(gstd::make_unique<ModListItemButton>(
+                BoxedPtr::Shared<ModListItemButton> btn(mcstd::make_unique<ModListItemButton>(
                     mMinecraftGame, btnId, 15, itemY, 290, 36, itemTitle, itemDesc));
                 btn->buildBackground();
                 mButtons.push_back(std::move(btn));
@@ -151,13 +151,13 @@ namespace Core {
             // Pagination controls
             if (totalItems > ITEMS_PER_PAGE) {
                 if (mCurrentPage > 0) {
-                    BoxedPtr::Shared<GuiButton> prevBtn(gstd::make_unique<GuiButton>(
+                    BoxedPtr::Shared<GuiButton> prevBtn(mcstd::make_unique<GuiButton>(
                         mMinecraftGame, ButtonId::BUTTON_PREV_PAGE, 15, 200, 60, 24, "< Prev", false, INT_MAX));
                     prevBtn->buildBackground();
                     mButtons.push_back(std::move(prevBtn));
                 }
                 if (endIndex < totalItems) {
-                    BoxedPtr::Shared<GuiButton> nextBtn(gstd::make_unique<GuiButton>(
+                    BoxedPtr::Shared<GuiButton> nextBtn(mcstd::make_unique<GuiButton>(
                         mMinecraftGame, ButtonId::BUTTON_NEXT_PAGE, 245, 200, 60, 24, "Next >", false, INT_MAX));
                     nextBtn->buildBackground();
                     mButtons.push_back(std::move(nextBtn));

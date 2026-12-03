@@ -119,14 +119,14 @@ namespace Core {
             using namespace MinecraftAPI;
 
             // Close button
-            BoxedPtr::Shared<IconButton> exitButton(gstd::make_unique<IconButton>(
+            BoxedPtr::Shared<IconButton> exitButton(mcstd::make_unique<IconButton>(
                 mMinecraftGame, ButtonId::BUTTON_EXIT, MC3DSPF::AppPlatform::BOTTOM_SCREEN_WIDTH - 7 - 16, 7, 16, 16, "", false));
             exitButton->setTextures(GuiAtlas::EMPTY, GuiAtlas::BUTTON_CLOSE_BG, GuiAtlas::BUTTON_CLOSE_BG_HOVERED, 0, 0);
             mButtons.push_back(std::move(exitButton));
 
             // Only add settings button if mod has configurable settings
             if (ModSettingsManager::getInstance().hasSettings(mModInfo.id)) {
-                BoxedPtr::Shared<GuiButton> settingsBtn(gstd::make_unique<GuiButton>(
+                BoxedPtr::Shared<GuiButton> settingsBtn(mcstd::make_unique<GuiButton>(
                     mMinecraftGame, ButtonId::BUTTON_SETTINGS, 60, 182, 200, 28, "Settings", false, INT_MAX));
                 settingsBtn->buildBackground();
                 mButtons.push_back(std::move(settingsBtn));
@@ -221,7 +221,7 @@ namespace Core {
                 mBackground->draw(MC3DSPF::Tessellator::instance, 6, 30);
 
                 // Header
-                std::string header = mModInfo.name + " (" + mModInfo.version + ")";
+                std::string header = mModInfo.id + " (" + mModInfo.version + ")";
                 mFont->drawWithShadow(12, 12, 1.0f, header.c_str(), MC3DSPF::Color(0, 0, 0), 0, -1);
 
                 // Description header

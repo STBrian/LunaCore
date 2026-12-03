@@ -4,9 +4,7 @@
 
 #include <CTRPluginFramework.hpp>
 
-#define JSON_NO_IO
-#define JSON_NOEXCEPTION
-#include "json.hpp"
+#include "game/json.hpp"
 
 #include "string_hash.hpp"
 
@@ -26,7 +24,6 @@
 #define GSTD_EXCLUDE_NAMESPACE
 #include "game/gmalloc.h"
 
-using json = nlohmann::ordered_json;
 namespace CTRPF = CTRPluginFramework;
 
 namespace MenuButtonID {
@@ -88,7 +85,7 @@ static void CreateMenuButtons(int *ptr) {
 
     // --- Define all buttons ---
     for (auto &btnData : MenuLayoutBtns) {
-        BoxedPtr::Shared<IconButton> newButton(gstd::make_unique<IconButton>(
+        BoxedPtr::Shared<IconButton> newButton(mcstd::make_unique<IconButton>(
             (MinecraftGame*)ptr[1], btnData.id, btnData.x, btnData.y, btnData.width, btnData.height, btnData.text.c_str(), btnData.bigIcon));
         newButton->setTextures(btnData.icon, GuiAtlas::BUTTON_BG, GuiAtlas::BUTTON_BG_HOVERED, 2, 2);
         reinterpret_cast<ScreenProxy*>(ptr)->addButton(newButton);
@@ -147,7 +144,7 @@ static void MainMenuLayoutLoadCallback(int *ptr) {
         const ResourceLocation &location = *(ResourceLocation *)0xABFD74;
 
         // Add custom1 button
-        BoxedPtr::Shared<IconButton> newButton(gstd::make_unique<IconButton>(
+        BoxedPtr::Shared<IconButton> newButton(mcstd::make_unique<IconButton>(
             (MinecraftGame*)ptr[1], MenuButtonID::LunaCore_Custom1, 10, 206, 28, 28, "", false));
 
         newButton->setTextures(GuiAtlas::OPTIONS_ICON, GuiAtlas::BUTTON_BG, GuiAtlas::BUTTON_BG_HOVERED, 2, 2);
@@ -160,6 +157,7 @@ static void MainMenuLayoutLoadCallback(int *ptr) {
 }
 
 static void MainMenuCustomButtonsHook(CoreHookContext* ctx) {
+    using namespace MinecraftAPI;
     using namespace MC3DSPluginFramework;
 
     u32 id = *(u32*)(ctx->r[5] + 0x78);
@@ -167,7 +165,7 @@ static void MainMenuCustomButtonsHook(CoreHookContext* ctx) {
         ScreenChooser& screenChosser_ins = Facade::getMinecraftGame()->getScreenChooser();
         MinecraftGame* mg = Facade::getMinecraftGame();
         ClientInstance* ci = Facade::getClient();
-        BoxedPtr::Shared<Core::LunaCoreModsScreen> screen_ins(gstd::make_unique<Core::LunaCoreModsScreen>(mg, ci));
+        BoxedPtr::Shared<Core::LunaCoreModsScreen> screen_ins(mcstd::make_unique<Core::LunaCoreModsScreen>(mg, ci));
         screenChosser_ins._pushScreen(screen_ins);
         // CTRPF::PluginMenu::ForceOpen();
     }
@@ -178,30 +176,30 @@ void Core::Hooks::InstallMainMenuHooks() {
     CTRPF::Process::Write32(0x9ab4a4, (u32)MainMenuLayoutLoadCallback); // Patch vtable reference of MainMenuScreen::setupComponents
 }
 
-static void LoadButtonData(json &j, MenuBtnData &btnData) {
-    btnData.x = j.value("x", 0);
-    btnData.y = j.value("y", 0);
-    btnData.width = j.value("width", 0);
-    btnData.height = j.value("height", 0);
-    btnData.text = j.value("text", "");
-    btnData.bigIcon = j.value("bigIcon", false);
+static void LoadButtonData(const Json::Value &j, MenuBtnData &btnData) {
+    btnData.x = j.at("x").asInt(0);
+    btnData.y = j.at("y").asInt(0);
+    btnData.width = j.at("width").asInt(0);
+    btnData.height = j.at("height").asInt(0);
+    btnData.text = j.at("text").asCString();
+    btnData.bigIcon = j.at("bigIcon").asBool(false);
 
     bool hasIcon = false;
-    if (j.contains("icon")) {
-        if (j["icon"].is_array() && j["icon"].size() == 4) {
-            json &icon = j["icon"];
-            if (icon[0].is_number())
-                btnData.icon.region.mX = icon[0];
-            if (icon[1].is_number())
-                btnData.icon.region.mY = icon[1];
-            if (icon[2].is_number())
-                btnData.icon.region.mWidth = icon[2];
-            if (icon[3].is_number())
-                btnData.icon.region.mHeight = icon[3];
+    if (j.isMember("icon")) {
+        if (j["icon"].isArray() && j["icon"].size() == 4) {
+            const Json::Value &icon = j["icon"];
+            if (icon[0].isInt())
+                btnData.icon.region.mX = icon[0].asInt();
+            if (icon[1].isInt())
+                btnData.icon.region.mY = icon[1].asInt();
+            if (icon[2].isInt())
+                btnData.icon.region.mWidth = icon[2].asInt();
+            if (icon[3].isInt())
+                btnData.icon.region.mHeight = icon[3].asInt();
             hasIcon = true;
-        } else if (j["icon"].is_string()) {
+        } else if (j["icon"].isString()) {
             hasIcon = true;
-            u32 textureId = hash(std::string(j["icon"]).c_str());
+            u32 textureId = hash(j["icon"].asCString());
             switch (textureId)
             {
             case hash("play"): case hash("multiplayer"):
@@ -245,14 +243,20 @@ bool LoadGameMenuLayout(const std::string& filepath) {
     Core::Debug::LogInfo("Loading menu layout: '" + filepath + "'");
     std::string fileCont = Core::Utils::LoadFile(filepath);
     if (!fileCont.empty()) {
-        json j = json::parse(std::string(fileCont), nullptr, false);
-        if (!j.is_discarded()) {
-            if (j.contains("buttons") && j["buttons"].is_object()) {
+        Json::Reader jreader;
+        Json::Value j;
+
+        if (jreader.parse(fileCont, j)) {
+            if (j.at("buttons").isObject()) {
+                const Json::Value& btnsData = j.at("buttons");
+                
                 MenuLayoutBtns.clear();
-                json& btnsData = j["buttons"];
-                for (auto& [key, value] : btnsData.items()) {
-                    if (value.is_object()) {
-                        u32 key_hash = hash(key.c_str());
+                for (auto it = btnsData.begin(); it != btnsData.end(); it++) {
+                    const char* key = it.memberName();
+                    const Json::Value& value = *it;
+
+                    if (value.isObject()) {
+                        u32 key_hash = hash(key);
                         bool valid = true;
                         MenuBtnData btnData{};
                         switch (key_hash) 
@@ -300,12 +304,12 @@ bool LoadGameMenuLayout(const std::string& filepath) {
                     }
                 }
 
-                if (j.contains("character") && j["character"].is_object()) {
-                    json& chrtData = j["character"];
-                    if (chrtData.contains("x") && chrtData["x"].is_number())
-                        MenuLayoutChrt.x = chrtData["x"];
-                    if (chrtData.contains("y") && chrtData["y"].is_number())
-                        MenuLayoutChrt.y = chrtData["y"];
+                if (j.at("character").isObject()) {
+                    const Json::Value& chrtData = j["character"];
+                    if (chrtData.at("x").isNumeric())
+                        MenuLayoutChrt.x = chrtData["x"].asFloat();
+                    if (chrtData.at("y").isNumeric())
+                        MenuLayoutChrt.y = chrtData["y"].asFloat();
                     MainMenuLayoutLoaded = true;
                     return true;
                 }

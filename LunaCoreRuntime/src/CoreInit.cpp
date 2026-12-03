@@ -7,7 +7,7 @@
 #include <mutex>
 #include <string>
 
-#include "json.hpp"
+#include "game/json.hpp"
 #include "string_hash.hpp"
 
 #include "Core/Debug.hpp"
@@ -26,7 +26,6 @@
 
 #include "tlsf.h"
 
-using json = nlohmann::ordered_json;
 namespace CTRPF = CTRPluginFramework;
 using namespace Core;
 
@@ -443,44 +442,45 @@ struct ModsLoadingContext {
 
 bool LoadMod(std::string modName, ModsLoadingContext& context)
 {
-    json j;
+    Json::Reader jreader;
+    Json::Value j;
 
     Core::Utils::toLower(modName);
     if (context.isModDiscarded(modName) || context.isModLoading(modName)) return false;
     if (context.isModLoaded(modName)) return true;
 
     context.addLoadingMod(modName);
+    {
     std::string fileContent = Core::Utils::LoadFile(context.getModFolderPath(modName) + "/mod.json");
     if (fileContent.empty()) {
         Core::Debug::LogErrorf("Failed to load '%s'. Failed to load 'mod.json'", modName.c_str());
         goto errorDiscard;
     }
     
-    j = json::parse(std::string(fileContent), nullptr, false);
-    fileContent.clear();
-    if (j.is_discarded()) {
+    if (!jreader.parse(fileContent, j) || !j.isObject()) {
         Core::Debug::LogErrorf("Failed to load '%s'. Failed to parse 'mod.json'", modName.c_str());
         goto errorDiscard;
     }
+    }
 
-    if (j.contains("version") && j["version"].is_string()) {
-        if (!context.checkModResources(modName, j["version"])) LunaCore::LaunchTool("ResourceBuilder");
+    if (j.at("version").isString()) {
+        if (!context.checkModResources(modName, j["version"].asCString())) LunaCore::LaunchTool("ResourceBuilder");
     } else {
         if (!context.checkModResources(modName, "0.0.0")) LunaCore::LaunchTool("ResourceBuilder");
     }
 
-    if (j.contains("min_core_version")) {
+    if (j.isMember("min_core_version")) {
         bool compatible = true;
-        auto& value = j["min_core_version"];
+        const auto& value = j.at("min_core_version");
         SemVer min_core_ver = (SemVer){0};
-        if (value.is_array() && value.size() == 3) {
-            if (value[0].is_number_integer())
-                min_core_ver.major = value[0];
-            if (value[1].is_number_integer())
-                min_core_ver.minor = value[1];
-            if (value[2].is_number_integer())
-                min_core_ver.patch = value[2];
-        } else if (value.is_string() && parse_semver(value.get<std::string>().c_str(), &min_core_ver)) {
+        if (value.isArray() && value.size() == 3) {
+            if (value[0].isUInt())
+                min_core_ver.major = value[0].asUInt();
+            if (value[1].isUInt())
+                min_core_ver.minor = value[1].asUInt();
+            if (value[2].isUInt())
+                min_core_ver.patch = value[2].asUInt();
+        } else if (value.isString() && parse_semver(value.asCString(), &min_core_ver)) {
         } else {
             Core::Debug::LogErrorf("Failed to load '%s'. The mod config file has an invalid 'min_core_version'", modName.c_str());
             goto errorDiscard;
@@ -503,10 +503,10 @@ bool LoadMod(std::string modName, ModsLoadingContext& context)
         }
     }
 
-    if (j.contains("dependencies") && j["dependencies"].is_array()) {
-        for (const auto& modDependency : j["dependencies"]) {
-            if (modDependency.is_string()) {
-                std::string modDNameLower = Core::Utils::convertToLower(modDependency);
+    if (j.at("dependencies").isArray()) {
+        for (const auto& modDependency : j.at("dependencies")) {
+            if (modDependency.isString()) {
+                std::string modDNameLower = Core::Utils::convertToLower(modDependency.asCString());
                 bool sucess = false;
                 if (context.isModPresent(modDNameLower))
                     sucess = LoadMod(modDNameLower, context);
@@ -519,10 +519,10 @@ bool LoadMod(std::string modName, ModsLoadingContext& context)
         }
     }
 
-    if (j.contains("optional_dependencies") && j["optional_dependencies"].is_array()) {
-        for (const auto& modDependency : j["optional_dependencies"]) {
-            if (modDependency.is_string()) {
-                std::string modDNameLower = Core::Utils::convertToLower(modDependency);
+    if (j.at("optional_dependencies").isArray()) {
+        for (const auto& modDependency : j.at("optional_dependencies")) {
+            if (modDependency.isString()) {
+                std::string modDNameLower = Core::Utils::convertToLower(modDependency.asCString());
                 if (context.isModPresent(modDNameLower))
                     LoadMod(modDNameLower, context);
             }
@@ -547,17 +547,17 @@ bool LoadMod(std::string modName, ModsLoadingContext& context)
     {
         ModInfo info;
         info.id = modName;
-        info.name = j.value("name", modName);
-        info.description = j.value("description", "");
-        info.version = j.value("version", "0.0.0");
-        if (j.contains("dependencies") && j["dependencies"].is_array()) {
-            for (const auto& dep : j["dependencies"]) {
-                if (dep.is_string()) info.dependencies.push_back(dep.get<std::string>());
+        info.name = j.at("menu_name").asCString(modName.c_str());
+        info.description = j.at("description").asCString();
+        info.version = j.at("version").asCString("0.0.0");
+        if (j.at("dependencies").isArray()) {
+            for (const auto& dep : j.at("dependencies")) {
+                if (dep.isString()) info.dependencies.push_back(dep.asCString());
             }
         }
-        if (j.contains("optional_dependencies") && j["optional_dependencies"].is_array()) {
-            for (const auto& dep : j["optional_dependencies"]) {
-                if (dep.is_string()) info.optionalDependencies.push_back(dep.get<std::string>());
+        if (j.at("optional_dependencies").isArray()) {
+            for (const auto& dep : j.at("optional_dependencies")) {
+                if (dep.isString()) info.optionalDependencies.push_back(dep.asCString());
             }
         }
         info.folderPath = context.getModFolderPath(modName);
@@ -591,17 +591,24 @@ void Core::LoadMods()
             continue;
         }
         
-        json j = json::parse(std::string(fileContent), nullptr, false);
-        if (j.is_discarded()) {
+        Json::Reader jreader;
+        Json::Value j;
+        if (!jreader.parse(fileContent, j)) {
             Core::Debug::LogErrorf("Failed to load '%s'. Failed to parse 'mod.json'", dir.c_str());
             continue;
         }
 
-        if (j.contains("name") && j["name"].is_string()) {
-            context.modsAvailable[Core::Utils::convertToLower(j["name"])] = dir;
+        if (j.at("modid").isString()) {
+            context.modsAvailable[Core::Utils::convertToLower(j.at("modid").asCString())] = dir;
         } else {
-            Core::Debug::LogErrorf("Failed to load '%s'. Missing name in 'mod.json'", dir.c_str());
-            continue;
+            if (j.at("name").isString()) {
+                std::string modid = Core::Utils::convertToLower(j.at("name").asCString());
+                context.modsAvailable[modid] = dir;
+                Core::Debug::LogWarnf("Mod '%s' uses 'name' instead of 'modid'. The usage of 'name' is deprecated and will be removed in future releases, please move to 'modid'", modid.c_str());
+            } else {
+                Core::Debug::LogErrorf("Failed to load '%s'. Missing modid in 'mod.json'", dir.c_str());
+                continue;
+            }
         }
     }
 

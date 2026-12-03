@@ -97,7 +97,7 @@ namespace Core {
             using namespace MinecraftAPI;
 
             // Close button
-            BoxedPtr::Shared<IconButton> exitButton(gstd::make_unique<IconButton>(
+            BoxedPtr::Shared<IconButton> exitButton(mcstd::make_unique<IconButton>(
                 mMinecraftGame, ButtonId::BUTTON_EXIT, MC3DSPF::AppPlatform::BOTTOM_SCREEN_WIDTH - 7 - 16, 7, 16, 16, "", false));
             exitButton->setTextures(GuiAtlas::EMPTY, GuiAtlas::BUTTON_CLOSE_BG, GuiAtlas::BUTTON_CLOSE_BG_HOVERED, 0, 0);
             mButtons.push_back(std::move(exitButton));
@@ -117,7 +117,7 @@ namespace Core {
 
                 switch (item.type) {
                     case SettingType::Toggle: {
-                        BoxedPtr::Shared<GuiButton> btn(gstd::make_unique<NativeSwitchButton>(
+                        BoxedPtr::Shared<GuiButton> btn(mcstd::make_unique<NativeSwitchButton>(
                             mMinecraftGame, baseId, 15, itemY, 290, 34, item.label, item.boolValue));
                         mButtons.push_back(std::move(btn));
                         break;
@@ -128,14 +128,14 @@ namespace Core {
                             optName = item.options[item.selectedIndex];
                         }
                         std::string label = item.label + ": < " + optName + " >";
-                        BoxedPtr::Shared<GuiButton> btn(gstd::make_unique<GuiButton>(
+                        BoxedPtr::Shared<GuiButton> btn(mcstd::make_unique<GuiButton>(
                             mMinecraftGame, baseId, 15, itemY, 290, 34, label.c_str(), false, INT_MAX));
                         btn->buildBackground();
                         mButtons.push_back(std::move(btn));
                         break;
                     }
                     case SettingType::Button: {
-                        BoxedPtr::Shared<GuiButton> btn(gstd::make_unique<GuiButton>(
+                        BoxedPtr::Shared<GuiButton> btn(mcstd::make_unique<GuiButton>(
                             mMinecraftGame, baseId, 15, itemY, 290, 34, item.label.c_str(), false, INT_MAX));
                         btn->buildBackground();
                         mButtons.push_back(std::move(btn));
@@ -143,20 +143,20 @@ namespace Core {
                     }
                     case SettingType::Slider: {
                         // [-] Button
-                        BoxedPtr::Shared<GuiButton> minusBtn(gstd::make_unique<GuiButton>(
+                        BoxedPtr::Shared<GuiButton> minusBtn(mcstd::make_unique<GuiButton>(
                             mMinecraftGame, baseId + 1, 15, itemY, 32, 34, "-", false, INT_MAX));
                         minusBtn->buildBackground();
                         mButtons.push_back(std::move(minusBtn));
 
                         // Value / Label Button
                         std::string label = item.label + ": " + formatFloat(item.floatValue);
-                        BoxedPtr::Shared<GuiButton> valBtn(gstd::make_unique<GuiButton>(
+                        BoxedPtr::Shared<GuiButton> valBtn(mcstd::make_unique<GuiButton>(
                             mMinecraftGame, baseId, 50, itemY, 220, 34, label.c_str(), false, INT_MAX));
                         valBtn->buildBackground();
                         mButtons.push_back(std::move(valBtn));
 
                         // [+] Button
-                        BoxedPtr::Shared<GuiButton> plusBtn(gstd::make_unique<GuiButton>(
+                        BoxedPtr::Shared<GuiButton> plusBtn(mcstd::make_unique<GuiButton>(
                             mMinecraftGame, baseId + 2, 273, itemY, 32, 34, "+", false, INT_MAX));
                         plusBtn->buildBackground();
                         mButtons.push_back(std::move(plusBtn));
@@ -168,13 +168,13 @@ namespace Core {
             // Pagination buttons
             if (totalItems > ITEMS_PER_PAGE) {
                 if (mCurrentPage > 0) {
-                    BoxedPtr::Shared<GuiButton> prevBtn(gstd::make_unique<GuiButton>(
+                    BoxedPtr::Shared<GuiButton> prevBtn(mcstd::make_unique<GuiButton>(
                         mMinecraftGame, ButtonId::BUTTON_PREV_PAGE, 15, 196, 60, 24, "< Prev", false, INT_MAX));
                     prevBtn->buildBackground();
                     mButtons.push_back(std::move(prevBtn));
                 }
                 if (endIndex < totalItems) {
-                    BoxedPtr::Shared<GuiButton> nextBtn(gstd::make_unique<GuiButton>(
+                    BoxedPtr::Shared<GuiButton> nextBtn(mcstd::make_unique<GuiButton>(
                         mMinecraftGame, ButtonId::BUTTON_NEXT_PAGE, 245, 196, 60, 24, "Next >", false, INT_MAX));
                     nextBtn->buildBackground();
                     mButtons.push_back(std::move(nextBtn));

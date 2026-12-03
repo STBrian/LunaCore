@@ -5,7 +5,7 @@
 namespace MinecraftAPI {
     namespace MC3DSPF = MC3DSPluginFramework;
     namespace BoxedPtr = MC3DSPF::BoxedPtr;
-    namespace gstd = MC3DSPF::gstd;
+    namespace mcstd = MC3DSPF::gstd;
 
     using MinecraftGame = MC3DSPF::MinecraftGame;
 

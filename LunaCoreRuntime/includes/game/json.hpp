@@ -311,9 +311,9 @@ namespace Json {
             return reinterpret_cast<bool(*)(const Value*)>(0x0071cdf0)(this);
         }
 
-        // 0x0071c318 is ARM - Json::Value::isIntegral() const
+        // 0x0071c318 is ARM - Json::Value::isIntegral() const (validated: excludes bool)
         bool isIntegral() const {
-            return reinterpret_cast<bool(*)(const Value*)>(0x0071c318)(this);
+            return !isBool() && reinterpret_cast<bool(*)(const Value*)>(0x0071c318)(this);
         }
 
         // 0x0071d054 is ARM - Json::Value::isDouble() const
@@ -330,13 +330,21 @@ namespace Json {
             return reinterpret_cast<bool(*)(const Value*)>(0x0071d0c4)(this);
         }
 
-        // 0x0071cf0c is ARM - Json::Value::isArray() const (true for nullValue or arrayValue)
+        // 0x0071cf0c is ARM - Json::Value::isArray() const (validated: excludes nullValue)
         bool isArray() const {
+            return !isNull() && reinterpret_cast<bool(*)(const Value*)>(0x0071cf0c)(this);
+        }
+
+        bool isArrayOrNull() const {
             return reinterpret_cast<bool(*)(const Value*)>(0x0071cf0c)(this);
         }
 
-        // 0x0071d0ac is ARM - Json::Value::isObject() const (true for nullValue or objectValue)
+        // 0x0071d0ac is ARM - Json::Value::isObject() const (validated: excludes nullValue)
         bool isObject() const {
+            return !isNull() && reinterpret_cast<bool(*)(const Value*)>(0x0071d0ac)(this);
+        }
+
+        bool isObjectOrNull() const {
             return reinterpret_cast<bool(*)(const Value*)>(0x0071d0ac)(this);
         }
 
@@ -344,13 +352,16 @@ namespace Json {
         // Value Extraction
         // --------------------------------------------------------------------
 
-        // 0x0071d0d8 is ARM - Json::Value::asCString() const (asserts type_ == stringValue)
-        const char* asCString() const {
-            return reinterpret_cast<const char*(*)(const Value*)>(0x0071d0d8)(this);
+        // 0x0071d0d8 is ARM - Json::Value::asCString() const (validated: returns defaultValue if not string)
+        const char* asCString(const char* defaultValue = "") const {
+            if (!isString()) return defaultValue;
+            const char* res = reinterpret_cast<const char*(*)(const Value*)>(0x0071d0d8)(this);
+            return res ? res : defaultValue;
         }
 
         // 0x0071cfc0 is ARM - Json::Value::asString(const gstd::string& defaultValue) const
         gstd::string asString(const gstd::string& defaultValue = gstd::string::newEmpty()) const {
+            if (!isString() && !isBool() && !isNull()) return defaultValue;
             return reinterpret_cast<gstd::string(*)(const Value*, const gstd::string*)>(0x0071cfc0)(this, &defaultValue);
         }
 
@@ -359,38 +370,50 @@ namespace Json {
             return asString(def);
         }
 
+        gstd::string asString(const std::string& defaultValue) const {
+            gstd::string def(defaultValue);
+            return asString(def);
+        }
+
         // 0x0071cb5c is ARM - Json::Value::asInt(int defaultValue) const
         int asInt(int defaultValue = 0) const {
+            if (!isNumeric() && !isBool() && !isNull()) return defaultValue;
             return reinterpret_cast<int(*)(const Value*, int)>(0x0071cb5c)(this, defaultValue);
         }
 
         // 0x0071cd64 is ARM - Json::Value::asUInt(unsigned int defaultValue) const
         unsigned int asUInt(unsigned int defaultValue = 0) const {
+            if (!isNumeric() && !isBool() && !isNull()) return defaultValue;
             return reinterpret_cast<unsigned int(*)(const Value*, unsigned int)>(0x0071cd64)(this, defaultValue);
         }
 
         // 0x0071c33c is ARM - Json::Value::asInt64() const
         s64 asInt64() const {
+            if (!isNumeric() && !isBool() && !isNull()) return 0;
             return reinterpret_cast<s64(*)(const Value*)>(0x0071c33c)(this);
         }
 
         // 0x0071ce94 is ARM - Json::Value::asInt64(s64 defaultValue) const
         s64 asInt64(s64 defaultValue) const {
+            if (!isNumeric() && !isBool() && !isNull()) return defaultValue;
             return reinterpret_cast<s64(*)(const Value*, s64)>(0x0071ce94)(this, defaultValue);
         }
 
         // 0x0071c3b0 is ARM - Json::Value::asUInt64() const
-        u64 asUInt64() const {
+        u64 asUInt64(u64 defaultValue = 0) const {
+            if (isNull() || (!isNumeric() && !isBool())) return defaultValue;
             return reinterpret_cast<u64(*)(const Value*)>(0x0071c3b0)(this);
         }
 
         // 0x0071ce04 is ARM - Json::Value::asFloat(float defaultValue) const (hardfp s0)
         float asFloat(float defaultValue = 0.0f) const {
+            if (!isNumeric() && !isBool() && !isNull()) return defaultValue;
             return reinterpret_cast<float(*)(const Value*, float)>(0x0071ce04)(this, defaultValue);
         }
 
         // 0x0071cf28 is ARM - Json::Value::asDouble(double defaultValue) const (hardfp d0)
         double asDouble(double defaultValue = 0.0) const {
+            if (!isNumeric() && !isBool() && !isNull()) return defaultValue;
             return reinterpret_cast<double(*)(const Value*, double)>(0x0071cf28)(this, defaultValue);
         }
 
@@ -401,6 +424,7 @@ namespace Json {
 
         // 0x0071ccf8 is ARM - Minecraft extension: returns StringUtils::hashCode of string/bool or defaultValue
         u32 asStringHash(u32 defaultValue = 0) const {
+            if (!isString() && !isBool() && !isNull()) return defaultValue;
             return reinterpret_cast<u32(*)(const Value*, const u32*)>(0x0071ccf8)(this, &defaultValue);
         }
 
@@ -428,6 +452,7 @@ namespace Json {
 
         // 0x0057bd04 is ARM - Json::Value::resize(ArrayIndex newSize)
         void resize(ArrayIndex newSize) {
+            if (!isArrayOrNull()) return;
             reinterpret_cast<void(*)(Value*, ArrayIndex)>(0x0057bd04)(this, newSize);
         }
 
@@ -470,8 +495,9 @@ namespace Json {
             return (*this)[static_cast<int>(index)];
         }
 
-        // 0x0071d4a0 is ARM - Json::Value::operator[](ArrayIndex) const
+        // 0x0071d4a0 is ARM - Json::Value::operator[](ArrayIndex) const (validated: returns null if not array)
         const Value& operator[](ArrayIndex index) const {
+            if (!isArray()) return null;
             return *reinterpret_cast<const Value*(*)(const Value*, ArrayIndex)>(0x0071d4a0)(this, index);
         }
 
@@ -479,8 +505,9 @@ namespace Json {
             return (*this)[static_cast<ArrayIndex>(index)];
         }
 
-        // 0x0071d488 is ARM - Json::Value::operator[](int) const (asserts index >= 0)
+        // 0x0071d488 is ARM - Json::Value::operator[](int) const (validated: returns null if index < 0 or not array)
         const Value& operator[](int index) const {
+            if (index < 0 || !isArray()) return null;
             return *reinterpret_cast<const Value*(*)(const Value*, int)>(0x0071d488)(this, index);
         }
 
@@ -488,8 +515,25 @@ namespace Json {
             return (*this)[static_cast<int>(index)];
         }
 
+        // Read-only array access (never mutates, even on non-const Value)
+        const Value& at(ArrayIndex index) const {
+            return (*this)[index];
+        }
+
+        const Value& at(u32 index) const {
+            return (*this)[static_cast<ArrayIndex>(index)];
+        }
+
+        const Value& at(int index) const {
+            return (*this)[index];
+        }
+
+        const Value& at(s32 index) const {
+            return (*this)[static_cast<int>(index)];
+        }
+
         bool isValidIndex(ArrayIndex index) const {
-            return index < size();
+            return isArray() && index < size();
         }
 
         // 0x0057bcdc is ARM - Json::Value::append(const Value&)
@@ -503,7 +547,7 @@ namespace Json {
 
         // 0x0057ba8c is ARM - Json::Value::operator[](const char*) (mutable; converts null to object)
         Value& operator[](const char* key) {
-            return *reinterpret_cast<Value*(*)(Value*, const char*)>(0x0057ba8c)(this, key);
+            return *reinterpret_cast<Value*(*)(Value*, const char*)>(0x0057ba8c)(this, key ? key : "");
         }
 
         // 0x0057c754 is ARM - Json::Value::operator[](const gstd::string&) (mutable)
@@ -515,13 +559,15 @@ namespace Json {
             return (*this)[key.c_str()];
         }
 
-        // 0x0071d370 is ARM - Json::Value::operator[](const char*) const
+        // 0x0071d370 is ARM - Json::Value::operator[](const char*) const (validated: returns null if not object)
         const Value& operator[](const char* key) const {
+            if (!isObject() || !key) return null;
             return *reinterpret_cast<const Value*(*)(const Value*, const char*)>(0x0071d370)(this, key);
         }
 
-        // 0x0071d368 is ARM - Json::Value::operator[](const gstd::string&) const
+        // 0x0071d368 is ARM - Json::Value::operator[](const gstd::string&) const (validated: returns null if not object)
         const Value& operator[](const gstd::string& key) const {
+            if (!isObject()) return null;
             return *reinterpret_cast<const Value*(*)(const Value*, const gstd::string*)>(0x0071d368)(this, &key);
         }
 
@@ -529,13 +575,28 @@ namespace Json {
             return (*this)[key.c_str()];
         }
 
+        // Read-only object access (never mutates, even on non-const Value)
+        const Value& at(const char* key) const {
+            return (*this)[key];
+        }
+
+        const Value& at(const gstd::string& key) const {
+            return (*this)[key];
+        }
+
+        const Value& at(const std::string& key) const {
+            return (*this)[key.c_str()];
+        }
+
         // 0x0071ca08 is ARM - Json::Value::get(const char*, const Value&) const
         Value get(const char* key, const Value& defaultValue) const {
+            if (!isObject() || !key) return defaultValue;
             return reinterpret_cast<Value(*)(const Value*, const char*, const Value*)>(0x0071ca08)(this, key, &defaultValue);
         }
 
         // 0x0071ca44 is ARM - Json::Value::get(const gstd::string&, const Value&) const
         Value get(const gstd::string& key, const Value& defaultValue) const {
+            if (!isObject()) return defaultValue;
             return reinterpret_cast<Value(*)(const Value*, const gstd::string*, const Value*)>(0x0071ca44)(this, &key, &defaultValue);
         }
 
@@ -548,13 +609,15 @@ namespace Json {
             return value == &null ? defaultValue : *value;
         }
 
-        // 0x0071d068 is ARM - Json::Value::isMember(const char*) const
+        // 0x0071d068 is ARM - Json::Value::isMember(const char*) const (validated: returns false if not object)
         bool isMember(const char* key) const {
+            if (!isObject() || !key) return false;
             return reinterpret_cast<bool(*)(const Value*, const char*)>(0x0071d068)(this, key);
         }
 
-        // 0x0071d088 is ARM - Json::Value::isMember(const gstd::string&) const
+        // 0x0071d088 is ARM - Json::Value::isMember(const gstd::string&) const (validated: returns false if not object)
         bool isMember(const gstd::string& key) const {
+            if (!isObject()) return false;
             return reinterpret_cast<bool(*)(const Value*, const gstd::string*)>(0x0071d088)(this, &key);
         }
 
@@ -562,13 +625,27 @@ namespace Json {
             return isMember(key.c_str());
         }
 
+        bool contains(const char* key) const {
+            return isMember(key);
+        }
+
+        bool contains(const gstd::string& key) const {
+            return isMember(key);
+        }
+
+        bool contains(const std::string& key) const {
+            return isMember(key.c_str());
+        }
+
         // 0x0057b918 is ARM - Json::Value::removeMember(const char*)
         Value removeMember(const char* key) {
+            if (!isObject() || !key) return Value(nullValue);
             return reinterpret_cast<Value(*)(Value*, const char*)>(0x0057b918)(this, key);
         }
 
         // 0x0057b910 is ARM - Json::Value::removeMember(const gstd::string&)
         Value removeMember(const gstd::string& key) {
+            if (!isObject()) return Value(nullValue);
             return reinterpret_cast<Value(*)(Value*, const gstd::string*)>(0x0057b910)(this, &key);
         }
 
@@ -578,6 +655,7 @@ namespace Json {
 
         // 0x0071c428 is ARM - Json::Value::getMemberNames() const
         gstd::vector<gstd::string> getMemberNames() const {
+            if (!isObject()) return gstd::vector<gstd::string>();
             return reinterpret_cast<gstd::vector<gstd::string>(*)(const Value*)>(0x0071c428)(this);
         }
 
@@ -587,6 +665,7 @@ namespace Json {
 
         // 0x0057b834 is ARM - Json::Value::setComment(const gstd::string&, CommentPlacement)
         void setComment(const gstd::string& comment, CommentPlacement placement) {
+            if (placement >= numberOfCommentPlacement) return;
             reinterpret_cast<void(*)(Value*, const gstd::string*, CommentPlacement)>(0x0057b834)(this, &comment, placement);
         }
 
@@ -597,11 +676,13 @@ namespace Json {
 
         // 0x0071c2fc is ARM - Json::Value::hasComment(CommentPlacement) const
         bool hasComment(CommentPlacement placement) const {
+            if (placement >= numberOfCommentPlacement) return false;
             return reinterpret_cast<bool(*)(const Value*, CommentPlacement)>(0x0071c2fc)(this, placement);
         }
 
         // 0x0071c2c8 is ARM - Json::Value::getComment(CommentPlacement) const
         gstd::string getComment(CommentPlacement placement) const {
+            if (placement >= numberOfCommentPlacement) return gstd::string::newEmpty();
             return reinterpret_cast<gstd::string(*)(const Value*, CommentPlacement)>(0x0071c2c8)(this, placement);
         }
 

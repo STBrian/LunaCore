@@ -4,7 +4,6 @@
 #include <string>
 
 #include "Core/Event.hpp"
-#include "game/Minecraft.hpp"
 #include "game/world/item/Item.hpp"
 #include "game/world/item/ItemInstance.hpp"
 #include "game/world/level/block/Block.hpp"

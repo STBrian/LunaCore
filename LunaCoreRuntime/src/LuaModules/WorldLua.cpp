@@ -10,11 +10,8 @@
 
 #include "Enums.hpp"
 #include "Helpers/LuaObject.hpp"
-
-#include "game/Minecraft.hpp"
 #include "Helpers/LuaCustomTable.hpp"
 
-#include "MC3DSPluginFramework.hpp"
 #include "Minecraft/Common/World/Level/Chunk/LevelChunk.hpp"
 
 namespace CTRPF = CTRPluginFramework;

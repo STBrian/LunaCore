@@ -1,12 +1,10 @@
 #include "LuaModules.hpp"
 
+#include <algorithm>
 #include <CTRPluginFramework.hpp>
 #include "MC3DSPluginFramework.hpp"
+#include "Minecraft/Common/Client/Input/ClientInputHandler.hpp"
 #include "string_hash.hpp"
-
-#include "game/Minecraft.hpp"
-#include "game/memory.hpp"
-#include "game/world/actor/player/Player.hpp"
 
 #include "Helpers/LuaCustomTable.hpp"
 #include "Helpers/LuaObject.hpp"
@@ -20,16 +18,64 @@ enum player_offsets : u32 {
     playerSwimSpeed = 0x100000 + 0x3EA090,
 };
 
-enum player_fields_offsets : u32 {
-    playerFieldMaxHunger = 0x188,
-    playerFieldCurrentHunger = 0x18c,
-};
+static MC3DSPluginFramework::ClientInputHandler* safeClientInputHandlerGet() {
+    auto client = MC3DSPluginFramework::Facade::getClient();
+    if (!client)
+        return nullptr;
+    auto& input = client->getClientInputHandler();
+    return input.mMoveInputHandler.get() ? &input : nullptr;
+}
 
-static u32* getHungerBarOffset() {
-    gstd::alloc_ptr<u32*> gPtr1(*reinterpret_cast<u32***>(0x918968));
-    if (gPtr1) 
-        return gstd::alloc_ptr<u32>(*(gPtr1 + 2)).get();
-    return nullptr;
+static void setEntitySharedFlag(MC3DSPluginFramework::Entity* entity,
+                                MC3DSPluginFramework::SynchedEntityData::EntitySharedFlag flag,
+                                bool value) {
+    if (!entity) return;
+    reinterpret_cast<void(*)(MC3DSPluginFramework::Entity*, int, bool)>(0x005EA950)(
+        entity, static_cast<int>(flag), value);
+}
+
+static void setEntityWasInWater(MC3DSPluginFramework::Entity* entity, bool value) {
+    if (!entity) return;
+    // Entity::mWasInWater is protected at +0x2DE in MC3DSPluginFramework::Entity
+    *reinterpret_cast<bool*>(reinterpret_cast<u32>(entity) + 0x2DE) = value;
+}
+
+static u8* getSprintDelayPtr(MC3DSPluginFramework::LocalPlayer* ply) {
+    if (!ply) return nullptr;
+    // LocalPlayer sprint delay timer byte at +0x1A28 (not yet mapped in MC3DSPluginFramework::LocalPlayer)
+    return reinterpret_cast<u8*>(reinterpret_cast<u32>(ply) + 0x1A28);
+}
+
+static float getAttrCurrent(MC3DSPluginFramework::LocalPlayer* ply,
+                            const MC3DSPluginFramework::Attribute& attr,
+                            float fallback) {
+    if (!ply) return fallback;
+    auto* inst = ply->tryGetAttributeInstance(attr);
+    return inst ? inst->getCurrentValue() : fallback;
+}
+
+static float getAttrMax(MC3DSPluginFramework::LocalPlayer* ply,
+                        const MC3DSPluginFramework::Attribute& attr,
+                        float fallback) {
+    if (!ply) return fallback;
+    auto* inst = ply->tryGetAttributeInstance(attr);
+    return inst ? inst->getValue(1) : fallback;
+}
+
+static void setAttrCurrent(MC3DSPluginFramework::LocalPlayer* ply,
+                           const MC3DSPluginFramework::Attribute& attr,
+                           float value) {
+    if (!ply) return;
+    if (auto* inst = ply->tryGetAttributeInstance(attr))
+        inst->setCurrentValue(value);
+}
+
+static void setAttrMax(MC3DSPluginFramework::LocalPlayer* ply,
+                       const MC3DSPluginFramework::Attribute& attr,
+                       float value) {
+    if (!ply) return;
+    if (auto* inst = ply->tryGetAttributeInstance(attr))
+        inst->setValue(1, value);
 }
 
 // ----------------------------------------------------------------------------
@@ -152,7 +198,7 @@ static const luaL_Reg player_position_methods[] =
 */
 static int l_Player_Velocity_get(lua_State *L)
 {
-    auto vel = safePlayerPositionGet();  
+    auto vel = safePlayerVelocityGet();  
     float x = 0.0f;
     float y = 0.0f;
     float z = 0.0f;
@@ -176,7 +222,7 @@ static int l_Player_Velocity_get(lua_State *L)
 */
 static int l_Player_Velocity_set(lua_State *L)
 {
-    auto vel = safePlayerPositionGet();  
+    auto vel = safePlayerVelocityGet();  
     float x = luaL_checknumber(L, 1);
     float y = luaL_checknumber(L, 2);
     float z = luaL_checknumber(L, 3);
@@ -197,7 +243,7 @@ static int l_Player_Velocity_set(lua_State *L)
 */
 static int l_Player_Velocity_add(lua_State *L)
 {
-    auto vel = safePlayerPositionGet();  
+    auto vel = safePlayerVelocityGet();  
     float x = luaL_checknumber(L, 1);
     float y = luaL_checknumber(L, 2);
     float z = luaL_checknumber(L, 3);
@@ -248,6 +294,10 @@ static const luaL_Reg player_velocity_methods[] =
 */
 static int l_LocalPlayer_index(lua_State *L)
 {
+    using Abilities = MC3DSPluginFramework::Abilities;
+    using Attribute = MC3DSPluginFramework::Attribute;
+    using EntitySharedFlag = MC3DSPluginFramework::SynchedEntityData::EntitySharedFlag;
+
     if (lua_type(L, 2) != LUA_TSTRING)
         return 0;
 
@@ -258,40 +308,44 @@ static int l_LocalPlayer_index(lua_State *L)
 
     switch (key) {
         case hash("OnGround"):
-            lua_pushboolean(L, Minecraft::IsPlayerOnGround());
+            lua_pushboolean(L, ply ? ply->isOnGround() : false);
             break;
-        case hash("Sneaking"):
-            lua_pushboolean(L, Minecraft::IsPlayerSneaking());
+        case hash("Sneaking"): {
+            auto* input = safeClientInputHandlerGet();
+            lua_pushboolean(L, input ? input->isSneaking() : false);
             break;
-        case hash("Jumping"):
-            lua_pushboolean(L, Minecraft::IsPlayerJumping());
+        }
+        case hash("Jumping"): {
+            auto* input = safeClientInputHandlerGet();
+            lua_pushboolean(L, input ? input->isJumping() : false);
             break;
+        }
         case hash("Sprinting"):
-            lua_pushboolean(L, Minecraft::IsPlayerSprinting());
+            lua_pushboolean(L, ply ? ply->getSharedFlag(EntitySharedFlag::Sprint) : false);
             break;
         case hash("Flying"):
-            lua_pushboolean(L, Minecraft::IsPlayerFlying());
+            lua_pushboolean(L, ply ? ply->getAbilities().getBool(Abilities::FLYING) : false);
             break;
         case hash("UnderWater"):
-            lua_pushboolean(L, Minecraft::IsPlayerUnderWater());
+            lua_pushboolean(L, ply ? ply->wasInWater() : false);
             break;
         case hash("TouchingWall"):
-            lua_pushboolean(L, Minecraft::IsPlayerTouchingWall());
+            lua_pushboolean(L, ply ? ply->isTouchingWall() : false);
             break;
         case hash("Invincible"):
-            lua_pushboolean(L, Minecraft::IsInvincible());
+            lua_pushboolean(L, ply ? ply->getAbilities().getBool(Abilities::INVULNERABLE) : false);
             break;
         case hash("CanFly"):
-            lua_pushboolean(L, Minecraft::IsFlightAvailable());
+            lua_pushboolean(L, ply ? ply->getAbilities().getBool(Abilities::MAYFLY) : false);
             break;
         case hash("CanConsumeItems"):
-            lua_pushboolean(L, !Minecraft::IsItemConsumptionDisabled());
+            lua_pushboolean(L, ply ? !ply->getAbilities().getBool(Abilities::INSTABUILD) : true);
             break;
         case hash("BaseMoveSpeed"):
-            lua_pushnumber(L, Minecraft::GetBaseMoveSpeed());
+            lua_pushnumber(L, ply ? ply->getAbilities().getFloat(Abilities::WALKSPEED) : 0.0f);
             break;
         case hash("MoveSpeed"):
-            lua_pushnumber(L, Minecraft::GetPlayerMoveSpeed());
+            lua_pushnumber(L, getAttrCurrent(ply, Attribute::Movement, 0.0f));
             break;
         case hash("SwimSpeed"): {
             float vel;
@@ -300,32 +354,28 @@ static int l_LocalPlayer_index(lua_State *L)
             break;
         }
         case hash("FlySpeed"):
-            lua_pushnumber(L, Minecraft::GetFlightSpeed());
+            lua_pushnumber(L, ply ? ply->getAbilities().getFloat(Abilities::FLYSPEED) : 0.0f);
             break;
-        case hash("CurrentHP"): 
-            lua_pushnumber(L, Minecraft::GetCurrentHP());
+        case hash("CurrentHP"):
+            lua_pushnumber(L, getAttrCurrent(ply, Attribute::Health, -1.0f));
             break;
         case hash("MaxHP"):
-            lua_pushnumber(L, Minecraft::GetMaxHP());
+            lua_pushnumber(L, getAttrMax(ply, Attribute::Health, -1.0f));
             break;
-        case hash("CurrentHunger"): {
-            u32* ptrHungerBar = getHungerBarOffset();
-            lua_pushnumber(L, ptrHungerBar ? *(float*)((u32)ptrHungerBar + playerFieldCurrentHunger) : 0.0f);
+        case hash("CurrentHunger"):
+            lua_pushnumber(L, getAttrCurrent(ply, Attribute::Hunger, 0.0f));
             break;
-        }
-        case hash("MaxHunger"): {
-            u32* ptrHungerBar = getHungerBarOffset();
-            lua_pushnumber(L, ptrHungerBar ? *(float*)((u32)ptrHungerBar + playerFieldMaxHunger) : 0.0f);
+        case hash("MaxHunger"):
+            lua_pushnumber(L, getAttrMax(ply, Attribute::Hunger, 0.0f));
             break;
-        }
         case hash("CurrentLevel"):
-            lua_pushnumber(L, Minecraft::GetCurrentLevel());
+            lua_pushnumber(L, getAttrCurrent(ply, Attribute::Level, -1.0f));
             break;
         case hash("LevelProgress"):
-            lua_pushnumber(L, Minecraft::GetXPBarProgress());
+            lua_pushnumber(L, getAttrCurrent(ply, Attribute::XP, -1.0f));
             break;
         case hash("Gamemode"):
-            lua_pushnumber(L, Minecraft::GetGameMode());
+            lua_pushnumber(L, ply ? static_cast<int>(ply->getPlayerGameMode()) : -1);
             break;
         case hash("ReachDistance"): {
             float distance;
@@ -333,9 +383,11 @@ static int l_LocalPlayer_index(lua_State *L)
             lua_pushnumber(L, distance);
             break;
         }
-        case hash("SprintDelay"):
-            lua_pushnumber(L, Minecraft::GetSprintDelayTime());
+        case hash("SprintDelay"): {
+            u8* delayPtr = getSprintDelayPtr(ply);
+            lua_pushnumber(L, delayPtr ? static_cast<float>(*delayPtr) / 10.0f : 0.0f);
             break;
+        }
         case hash("Dimension"):
             lua_pushnumber(L, ply ? ply->getLastDimensionId() : 0);
             break;
@@ -352,60 +404,75 @@ static int l_LocalPlayer_index(lua_State *L)
 
 static int l_LocalPlayer_newindex(lua_State *L)
 {
+    using Abilities = MC3DSPluginFramework::Abilities;
+    using Attribute = MC3DSPluginFramework::Attribute;
+    using EntitySharedFlag = MC3DSPluginFramework::SynchedEntityData::EntitySharedFlag;
+
     if (lua_type(L, 2) != LUA_TSTRING)
         return LUACT_INVALID_KEY;
 
     uint32_t key = hash(lua_tostring(L, 2));
     bool valid_key = true;
 
+    auto ply = MC3DSPluginFramework::Facade::getLocalPlayer();
+
     switch (key) {
         case hash("OnGround"):
             LUACT_CHECKTYPE(L, LUA_TBOOLEAN, 3);
-            Minecraft::SetPlayerOnGround(lua_toboolean(L, 3));
+            if (ply)
+                ply->setOnGround(lua_toboolean(L, 3));
             break;
         case hash("Sneaking"):
             LUACT_CHECKTYPE(L, LUA_TBOOLEAN, 3);
-            Minecraft::SetPlayerSneaking(lua_toboolean(L, 3));
+            if (auto* input = safeClientInputHandlerGet())
+                input->setSneaking(lua_toboolean(L, 3));
             break;
         case hash("Jumping"):
             LUACT_CHECKTYPE(L, LUA_TBOOLEAN, 3);
-            Minecraft::SetPlayerJump(lua_toboolean(L, 3));
+            if (auto* input = safeClientInputHandlerGet())
+                input->setJumping(lua_toboolean(L, 3));
             break;
         case hash("Sprinting"):
             LUACT_CHECKTYPE(L, LUA_TBOOLEAN, 3);
-            Minecraft::SetPlayerSprinting(lua_toboolean(L, 3));
+            setEntitySharedFlag(ply, EntitySharedFlag::Sprint, lua_toboolean(L, 3));
             break;
         case hash("Flying"):
             LUACT_CHECKTYPE(L, LUA_TBOOLEAN, 3);
-            Minecraft::SetPlayerFlying(lua_toboolean(L, 3));
+            if (ply)
+                ply->getAbilities().setBool(Abilities::FLYING, lua_toboolean(L, 3));
             break;
         case hash("UnderWater"):
             LUACT_CHECKTYPE(L, LUA_TBOOLEAN, 3);
-            Minecraft::SetPlayerUnderWater(lua_toboolean(L, 3));
+            setEntityWasInWater(ply, lua_toboolean(L, 3));
             break;
         case hash("TouchingWall"):
             LUACT_CHECKTYPE(L, LUA_TBOOLEAN, 3);
-            Minecraft::SetPlayerTouchingWall(lua_toboolean(L, 3));
+            if (ply)
+                ply->setTouchingWall(lua_toboolean(L, 3));
             break;
         case hash("Invincible"):
             LUACT_CHECKTYPE(L, LUA_TBOOLEAN, 3);
-            Minecraft::SetInvincible(lua_toboolean(L, 3));
+            if (ply)
+                ply->getAbilities().setBool(Abilities::INVULNERABLE, lua_toboolean(L, 3));
             break;
         case hash("CanFly"):
             LUACT_CHECKTYPE(L, LUA_TBOOLEAN, 3);
-            Minecraft::SetFlightAvailable(lua_toboolean(L, 3));
+            if (ply)
+                ply->getAbilities().setBool(Abilities::MAYFLY, lua_toboolean(L, 3));
             break;
         case hash("CanConsumeItems"):
             LUACT_CHECKTYPE(L, LUA_TBOOLEAN, 3);
-            Minecraft::SetItemConsumptionDisabled(!lua_toboolean(L, 3));
+            if (ply)
+                ply->getAbilities().setBool(Abilities::INSTABUILD, !lua_toboolean(L, 3));
             break;
         case hash("BaseMoveSpeed"):
             LUACT_CHECKTYPE(L, LUA_TNUMBER, 3);
-            Minecraft::SetBaseMoveSpeed(lua_tonumber(L, 3));
+            if (ply)
+                ply->getAbilities().setFloat(Abilities::WALKSPEED, std::clamp(static_cast<float>(lua_tonumber(L, 3)), 0.01f, 1.0f));
             break;
         case hash("MoveSpeed"):
             LUACT_CHECKTYPE(L, LUA_TNUMBER, 3);
-            Minecraft::SetPlayerMoveSpeed(lua_tonumber(L, 3));
+            setAttrCurrent(ply, Attribute::Movement, static_cast<float>(lua_tonumber(L, 3)));
             break;
         case hash("SwimSpeed"):
             LUACT_CHECKTYPE(L, LUA_TNUMBER, 3);
@@ -413,54 +480,53 @@ static int l_LocalPlayer_newindex(lua_State *L)
             break;
         case hash("FlySpeed"):
             LUACT_CHECKTYPE(L, LUA_TNUMBER, 3);
-            Minecraft::SetFlightSpeed(lua_tonumber(L, 3));
+            if (ply)
+                ply->getAbilities().setFloat(Abilities::FLYSPEED, std::clamp(static_cast<float>(lua_tonumber(L, 3)), 0.01f, 1.0f));
             break;
         case hash("CurrentHP"):
             LUACT_CHECKTYPE(L, LUA_TNUMBER, 3);
-            Minecraft::SetCurrentHP(lua_tonumber(L, 3));
+            setAttrCurrent(ply, Attribute::Health, static_cast<float>(lua_tonumber(L, 3)));
             break;
         case hash("MaxHP"):
             LUACT_CHECKTYPE(L, LUA_TNUMBER, 3);
-            Minecraft::SetMaxHP(lua_tonumber(L, 3));
+            setAttrMax(ply, Attribute::Health, static_cast<float>(lua_tonumber(L, 3)));
             break;
-        case hash("CurrentHunger"): {
+        case hash("CurrentHunger"):
             LUACT_CHECKTYPE(L, LUA_TNUMBER, 3);
-            u32* ptrHungerBar = getHungerBarOffset();
-            if (ptrHungerBar)
-                *(float*)((u32)ptrHungerBar + playerFieldCurrentHunger) = lua_tonumber(L, 3);
+            setAttrCurrent(ply, Attribute::Hunger, static_cast<float>(lua_tonumber(L, 3)));
             break;
-        }
-        case hash("MaxHunger"): {
+        case hash("MaxHunger"):
             LUACT_CHECKTYPE(L, LUA_TNUMBER, 3);
-            u32* ptrHungerBar = getHungerBarOffset();
-            if (ptrHungerBar)
-                *(float*)((u32)ptrHungerBar + playerFieldMaxHunger) = lua_tonumber(L, 3);
+            setAttrMax(ply, Attribute::Hunger, static_cast<float>(lua_tonumber(L, 3)));
             break;
-        }
         case hash("CurrentLevel"):
             LUACT_CHECKTYPE(L, LUA_TNUMBER, 3);
-            Minecraft::SetCurrentLevel(lua_tonumber(L, 3));
+            setAttrCurrent(ply, Attribute::Level, static_cast<float>(lua_tonumber(L, 3)));
             break;
         case hash("LevelProgress"):
             LUACT_CHECKTYPE(L, LUA_TNUMBER, 3);
-            Minecraft::SetXPBarProgress(lua_tonumber(L, 3));
+            setAttrCurrent(ply, Attribute::XP, static_cast<float>(lua_tonumber(L, 3)));
             break;
         case hash("Gamemode"): {
             LUACT_CHECKTYPE(L, LUA_TNUMBER, 3);
-            u8 gamemode = lua_tonumber(L, 3);
-            Minecraft::SetGameMode(gamemode);
-            if (gamemode == 0)
-                Minecraft::SetPlayerFlying(false);
+            u8 gamemode = static_cast<u8>(lua_tonumber(L, 3));
+            if (ply && gamemode <= MC3DSPluginFramework::PlayerGameMode::Spectator_C) {
+                ply->setPlayerGameType(gamemode);
+                if (gamemode == MC3DSPluginFramework::PlayerGameMode::Survival)
+                    ply->getAbilities().setBool(Abilities::FLYING, false);
+            }
             break;
         }
         case hash("ReachDistance"):
             LUACT_CHECKTYPE(L, LUA_TNUMBER, 3);
             CTRPF::Process::WriteFloat(player_offsets::playerReachDistance, lua_tonumber(L, 3));
             break;
-        case hash("SprintDelay"):
+        case hash("SprintDelay"): {
             LUACT_CHECKTYPE(L, LUA_TNUMBER, 3);
-            Minecraft::SetSprintDelayTime(lua_tonumber(L, 3));
+            if (u8* delayPtr = getSprintDelayPtr(ply))
+                *delayPtr = static_cast<u8>(lua_tonumber(L, 3) * 10.0f);
             break;
+        }
         default:
             valid_key = false;
             break;

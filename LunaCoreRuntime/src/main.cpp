@@ -28,8 +28,6 @@
 #include "Core/Utils/ResourcesInjector.hpp"
 #include "Core/Utils/IpsPatcher.hpp"
 
-#include "game/Minecraft.hpp"
-
 #include "OnionFS.hpp"
 
 namespace CTRPF = CTRPluginFramework;
@@ -118,7 +116,6 @@ namespace CTRPluginFramework
         bool disableDLandDR = G_config.getBool("disable_dleft_and_dright", false);
 
         if (Core::Utils::checkCompatibility() || System::IsCitra()) {
-            //Minecraft::PatchProcess();
             if (disableZLandZR) {
                 Process::Write32(0x919530, 0); // Pos keycode for ZL
                 Process::Write32(0x919534, 0); // Pos keycode for ZR

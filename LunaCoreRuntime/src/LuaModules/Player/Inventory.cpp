@@ -7,7 +7,6 @@
 #include "string_hash.hpp"
 #include "lua_utils.hpp"
 
-#include "game/Minecraft.hpp"
 #include "game/world/actor/player/Inventory.hpp"
 #include "game/world/item/ItemInstance.hpp"
 
@@ -117,7 +116,11 @@ static int l_Inventory_ArmorSlots_index(lua_State *L)
                 break;
         }
     }
-    LuaObjectUtils::NewObjectCheck(L, "InventorySlot", (InventorySlot*)Minecraft::GetArmorSlotAddress(index));
+    auto ply = MC3DSPluginFramework::Facade::getLocalPlayer();
+    InventorySlot* slotPtr = (ply && index >= 1 && index <= 4)
+        ? reinterpret_cast<InventorySlot*>(&ply->getArmorSlot(index - 1))
+        : nullptr;
+    LuaObjectUtils::NewObjectCheck(L, "InventorySlot", slotPtr);
     return 1;
 }
 

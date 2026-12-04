@@ -6,14 +6,12 @@
 #include "Core/Event.hpp"
 #include "Core/Utils/ItemUtils.hpp"
 
-#include "game/Minecraft.hpp"
 #include "game/world/item/ItemInstance.hpp"
 #include "game/world/item/CreativeMenu.hpp"
 
 #include "Helpers/Allocation.hpp"
 #include "Helpers/LuaObject.hpp"
 
-namespace CTRPF = CTRPluginFramework;
 using namespace Core;
 using Item = Minecraft::Item;
 using ItemInstance = Minecraft::ItemInstance;

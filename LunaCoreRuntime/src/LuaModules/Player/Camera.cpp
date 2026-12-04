@@ -3,8 +3,6 @@
 #include <CTRPluginFramework.hpp>
 #include "MC3DSPluginFramework.hpp"
 
-#include "game/world/actor/player/Player.hpp"
-#include "game/Minecraft.hpp"
 #include "game/memory.hpp"
 #include "string_hash.hpp"
 
@@ -53,10 +51,8 @@ static int l_Camera_index(lua_State *L)
     uint32_t key = hash(lua_tostring(L, 2));
     bool valid_key = true;
 
-    auto ply = Minecraft::Player::getPlayerInstance();
-    Minecraft::Player::cameraAngle* camera = nullptr;
-    if (ply)
-        camera = &ply->camAngle;
+    auto ply = MC3DSPluginFramework::Facade::getLocalPlayer();
+    MC3DSPluginFramework::Vec2<float>* rot = ply ? &ply->getRot() : nullptr;
 
     switch (key) {
         case hash("FOV"): {
@@ -65,10 +61,10 @@ static int l_Camera_index(lua_State *L)
             break;
         }
         case hash("Yaw"):
-            lua_pushnumber(L, camera ? camera->yaw : 0);
+            lua_pushnumber(L, rot ? rot->y : 0);
             break;
         case hash("Pitch"):
-            lua_pushnumber(L, camera ? camera->pitch : 0);
+            lua_pushnumber(L, rot ? rot->x : 0);
             break;
         default:
             valid_key = false;
@@ -93,10 +89,8 @@ static int l_Camera_newindex(lua_State *L)
     uint32_t key = hash(lua_tostring(L, 2));
     bool valid_key = true;
 
-    auto ply = Minecraft::Player::getPlayerInstance();
-    Minecraft::Player::cameraAngle* camera = nullptr;
-    if (ply)
-        camera = &ply->camAngle;
+    auto ply = MC3DSPluginFramework::Facade::getLocalPlayer();
+    MC3DSPluginFramework::Vec2<float>* rot = ply ? &ply->getRot() : nullptr;
 
     switch (key) {
         case hash("FOV"): {
@@ -109,13 +103,13 @@ static int l_Camera_newindex(lua_State *L)
         }
         case hash("Yaw"):
             LUAUTILS_CHECKTYPE(L, LUA_TNUMBER, 3);
-            if (camera)
-                camera->yaw = lua_tonumber(L, 3);
+            if (rot)
+                rot->y = lua_tonumber(L, 3);
             break;
         case hash("Pitch"):
             LUAUTILS_CHECKTYPE(L, LUA_TNUMBER, 3);
-            if (camera)
-                camera->pitch = lua_tonumber(L, 3);
+            if (rot)
+                rot->x = lua_tonumber(L, 3);
             break;
         default:
             valid_key = false;
